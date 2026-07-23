@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from 'next/font/local'
 import "./globals.scss";
+import "lenis/dist/lenis.css";
 import { storyblokInit, apiPlugin } from "@storyblok/react/rsc";
 import StoryblokProvider from "../providers/StoryblokProvider";
 import { Page } from "@/components/Page/Page";
