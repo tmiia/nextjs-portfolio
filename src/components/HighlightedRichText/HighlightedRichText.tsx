@@ -19,63 +19,66 @@ export interface HighlightedRichTextProps {
 }
 
 export const HighlightedRichText = ({ blok, isLoading }: HighlightedRichTextProps) => {
+  const sectionRef = useRef<HTMLElement>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const spacerRef = useRef<HTMLDivElement>(null);
   const imagesRef = useRef<HTMLImageElement[]>([]);
 
   useEffect(() => {
-    if (ref.current && !isLoading) {
-      const text = new SplitType(ref.current, {
-        types: ["words", "chars"],
+    if (!ref.current || !sectionRef.current || !spacerRef.current || isLoading)
+      return;
+
+    const el = ref.current;
+    const text = new SplitType(el, {
+      types: ["words", "chars"],
+    });
+
+    if (text.chars) {
+      text.chars.forEach((char) => {
+        if (char.innerText === char.innerText.toUpperCase()) {
+          char.classList.add(styles.uppercase);
+        }
       });
-
-      if (text.chars) {
-        text.chars.forEach((char) => {
-          if (char.innerText === char.innerText.toUpperCase()) {
-            char.classList.add(styles.uppercase);
-          }
-        });
-      }
-
-      if (text.words) {
-        gsap.set(text.words, { opacity: 0 });
-
-        gsap.to(text.words, {
-          opacity: 1,
-          stagger: 0.1,
-          duration: 0.6,
-          ease: "power2.out",
-          scrollTrigger: {
-            trigger: ref.current,
-            start: "top 90%",
-            end: "bottom 90%",
-            scrub: 1,
-          },
-        });
-      }
-
-      imagesRef.current = Array.from(ref.current.querySelectorAll("img"));
-      if (imagesRef.current.length > 0) {
-        gsap.set(imagesRef.current, { width: 0 });
-
-        gsap.to(imagesRef.current, {
-          width: "revert-layer",
-          stagger: 0.5,
-          duration: 0.3,
-          ease: "power2.out",
-          scrollTrigger: {
-            trigger: ref.current,
-            start: "top bottom",
-            end: "bottom bottom",
-            scrub: 1,
-          },
-        });
-      }
-
-      return () => {
-        text.revert();
-        ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
-      };
     }
+
+    const words = text.words ?? [];
+    imagesRef.current = Array.from(el.querySelectorAll("img"));
+    const images = imagesRef.current;
+
+    const targets = [...words, ...images].sort((a, b) =>
+      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
+    );
+
+    gsap.set(words, { opacity: 0 });
+    gsap.set(images, { clipPath: "inset(0 50% 0 50% round 999px)" });
+
+    const tl = gsap.timeline({
+      scrollTrigger: {
+        trigger: sectionRef.current,
+        start: "top 50%",
+        endTrigger: spacerRef.current,
+        end: "bottom bottom",
+        scrub: 1,
+      },
+    });
+
+    targets.forEach((node) => {
+      if (node instanceof HTMLImageElement) {
+        tl.to(node, {
+          clipPath: "inset(0 0% 0 0% round 999px)",
+          duration: 0.4,
+          ease: "power2.out",
+        });
+      } else {
+        tl.to(node, { opacity: 1, duration: 0.6, ease: "power2.out" }, "<0.3");
+      }
+    });
+
+    return () => {
+      tl.scrollTrigger?.kill();
+      tl.kill();
+      text.revert();
+    };
   }, [isLoading]);
 
   if (isLoading) {
@@ -83,10 +86,13 @@ export const HighlightedRichText = ({ blok, isLoading }: HighlightedRichTextProp
   }
 
   return (
-    <section {...storyblokEditable(blok)} className={`js-highlightedRichtext ${styles.section}`}>
-      <div ref={ref}>
-        <RichText blok={{ content: { richtextField: blok.text } }} />
-      </div>
-    </section>
+    <>
+      <section {...storyblokEditable(blok)} className={`js-highlightedRichtext ${styles.section}`} ref={sectionRef}>
+        <div ref={ref}>
+          <RichText blok={{ content: { richtextField: blok.text } }} />
+        </div>
+      </section>
+      <div ref={spacerRef} className={styles.revealSpacer} aria-hidden="true" />
+    </>
   );
 };
