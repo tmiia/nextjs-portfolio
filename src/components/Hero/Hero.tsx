@@ -14,6 +14,11 @@ interface HeroProps {
     highlightedSubtitle?: string;
     overview?: string;
     cursorAnim: CursorImagesTraiMediaType[];
+    jobTitle?: string;
+    jobSituation?: string;
+    jobDescription?: string;
+    locationName?: string;
+    timezone?: string;
   };
   isLoading?: boolean;
 }
@@ -30,6 +35,24 @@ export const Hero = ({ blok, isLoading = false }: HeroProps) => {
       return () => clearInterval(intervalId);
     }
   }, [isLoading]);
+
+  const [time, setTime] = useState<string>('');
+
+  useEffect(() => {
+    const timeZone = blok.timezone || 'Europe/Paris';
+    const formatter = new Intl.DateTimeFormat('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+      timeZone,
+    });
+
+    const update = () => setTime(formatter.format(new Date()));
+    update();
+    const intervalId = setInterval(update, 1000);
+
+    return () => clearInterval(intervalId);
+  }, [blok.timezone]);
 
   const ref = useRef<HTMLElement>(null);
 
@@ -82,6 +105,25 @@ export const Hero = ({ blok, isLoading = false }: HeroProps) => {
           {blok.overview || ''}
         </p>
       </FadingReveal>
+
+      <div className={styles.heroInfoPositions}>
+        <FadingReveal play={!isLoading} delay={1} duration={1}>
+          <div className={styles.heroInfo}>
+            <p className={styles.heroInfoTitle}>{blok.jobTitle || ''}</p>
+            <p>{blok.jobSituation || ''}</p>
+            <p>{blok.jobDescription || ''}</p>
+          </div>
+        </FadingReveal>
+      </div>
+
+      <div className={styles.heroInfoLocations}>
+        <FadingReveal play={!isLoading} delay={1.1} duration={1}>
+          <div className={styles.heroInfo}>
+            <p className={styles.heroInfoTitle}>{blok.locationName || ''}</p>
+            <p suppressHydrationWarning>{time}</p>
+          </div>
+        </FadingReveal>
+      </div>
 
       <CursorImagesTrail
         blok={blok.cursorAnim}

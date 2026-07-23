@@ -2,23 +2,18 @@
   position: relative;
   min-height: 100vh;
   align-content: center;
+  grid-template-rows: auto 1fr auto;
 
   @media screen and (min-width: 780px) {
     align-content: stretch;
+    grid-template-rows: none;
   }
 
   .heroTitles {
-    flex: 1;
-    grid-column: span 2;
-    display: flex;
-    flex-direction: column;
-    align-self: center;
-    align-items: center;
-    justify-content: center;
-
-    @media screen and (min-width: 780px) {
-      grid-column: 2 / 4;
-    }
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
 
     .title {
       font-size: 10rem;
@@ -59,19 +54,93 @@
   }
 
   .heroOverview {
-    flex: 1;
     grid-column: 2 / 3;
-    margin-top: 9rem;
+    grid-row: 3 / 4;
+    align-self: end;
+    justify-self: end;
+    text-align: right;
     width: 80%;
+    padding: 0 1.5rem 1.5rem 0;
     font-family: var(--font-thunder);
     font-weight: 100;
     letter-spacing: 1.5px;
+    line-height: 1;
     transition: color .3s ease-in;
 
     @media screen and (min-width: 780px) {
       grid-column: 4 / 5;
-      margin: auto 0 50% 0;
-      width: 50%;
+      grid-row: 2 / 3;
+      width: auto;
+      padding: 0 4rem 4rem 0;
+      max-width: 35ch;
+    }
+  }
+
+  .heroInfoPositions {
+    grid-column: 1 / 2;
+    grid-row: 1 / 2;
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    font-family: var(--font-thunder);
+    font-weight: 100;
+    letter-spacing: 1px;
+    font-size: 0.9rem;
+    padding: 1.5rem 0 0 1.5rem;
+
+    @media screen and (min-width: 780px) {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      transform: translate(0, -50%);
+      font-size: 1rem;
+      letter-spacing: 1.5px;
+      padding: 0 0 0 4rem;
+      grid-area: unset;
+    }
+  }
+
+  .heroInfoLocations {
+    grid-column: 1 / 2;
+    grid-row: 3 / 4;
+    align-self: end;
+    display: flex;
+    flex-direction: column;
+    font-family: var(--font-thunder);
+    font-weight: 100;
+    letter-spacing: 1px;
+    font-size: 0.75rem;
+    padding: 0 0 1.5rem 1.5rem;
+
+    @media screen and (min-width: 780px) {
+      grid-row: 2 / 3;
+      font-size: 1rem;
+      letter-spacing: 1.5px;
+      padding: 0 0 4rem 4rem;
+    }
+  }
+
+  .heroInfo {
+    display: flex;
+    flex-direction: column;
+    max-width: 18ch;
+    line-height: 1;
+
+    @media screen and (min-width: 780px) {
+      max-width: 25ch;
+    }
+
+    .heroInfoTitle {
+      font-weight: 400;
+      text-transform: uppercase;
+      color: var(--title-color);
+      transition: color .3s ease-in-out;
+      margin-bottom: 0.2rem;
+    }
+
+    & + .heroInfo {
+      margin-top: 1rem;
     }
   }
 }
