@@ -1,7 +1,6 @@
 "use client";
 import { storyblokEditable } from "@storyblok/react";
 import styles from './Slide.module.scss'
-import { useEffect, useRef } from "react";
 import { Circle } from "../svgs/Circle/circle";
 import { ProjectList } from "../ProjectList/ProjectList";
 
@@ -25,16 +24,12 @@ interface SlideProps {
 }
 
 export const Slide = ({ blok, index }: SlideProps) => {
-  const ref = useRef<HTMLElement>(null)
-
-  useEffect(() => {
-    if (ref.current) {
-      ref.current.style.top = `${index * 110}px`;
-    }
-  }, [index]);
-
   return (
-    <article {...storyblokEditable(blok)} className={`js-slide ${styles.slide}`} ref={ref}>
+    <article
+      {...storyblokEditable(blok)}
+      className={`js-slide ${styles.slide}`}
+      style={{ top: `${index * 110}px`, zIndex: index }}
+    >
       <div className={`grid-container ${styles.background}`}>
         {Array.from({ length: 2 }).map((_, index) => (
           <div key={index} className={`${index % 2 === 0 ? `${styles.lg}` : ''} ${styles.grainyCol}`} />
