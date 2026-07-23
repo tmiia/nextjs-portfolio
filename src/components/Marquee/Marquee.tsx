@@ -19,41 +19,50 @@ export const Marquee = ({ children, speed = 0.07, play = true, className, contai
   const marquee = useRef<HTMLDivElement>(null);
   const firstTextRef = useRef<HTMLElement[]>([]);
   const secondTextRef = useRef<HTMLElement[]>([]);
-  let xPercent = 0;
-  let direction = -1;
+  const xPercent = useRef(0);
+  const direction = useRef(-1);
 
   useEffect(() => {
-    if (play) {
-      gsap.registerPlugin(ScrollTrigger);
-      requestAnimationFrame(animation)
+    if (!play) return;
 
-      gsap.to(marquee.current, {
-        scrollTrigger : {
-          trigger: container,
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: 0.25,
-          onUpdate: e => direction = e.direction * -1
-        }
-      })
-    }
-  }, [play]);
+    gsap.registerPlugin(ScrollTrigger);
 
-  const animation = () => {
-    if (xPercent <= -100) {
-      xPercent = 0
-    }
+    let rafId = 0;
 
-    if (xPercent > 0) {
-      xPercent = -100;
-    }
+    const animation = () => {
+      if (xPercent.current <= -100) {
+        xPercent.current = 0;
+      }
 
-    gsap.set(firstTextRef.current, {xPercent: xPercent})
-    gsap.set(secondTextRef.current, {xPercent: xPercent})
+      if (xPercent.current > 0) {
+        xPercent.current = -100;
+      }
 
-    xPercent += speed * direction
-    requestAnimationFrame(animation)
-  }
+      gsap.set(firstTextRef.current, { xPercent: xPercent.current });
+      gsap.set(secondTextRef.current, { xPercent: xPercent.current });
+
+      xPercent.current += speed * direction.current * gsap.ticker.deltaRatio();
+      rafId = requestAnimationFrame(animation);
+    };
+
+    rafId = requestAnimationFrame(animation);
+
+    const tween = gsap.to(marquee.current, {
+      scrollTrigger: {
+        trigger: container,
+        start: 'top top',
+        end: 'bottom bottom',
+        scrub: 0.25,
+        onUpdate: e => (direction.current = e.direction * -1)
+      }
+    });
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      tween.scrollTrigger?.kill();
+      tween.kill();
+    };
+  }, [play, speed, container]);
 
   return (
     <div className={`${styles.marquee} ${className}`} ref={marquee}>
