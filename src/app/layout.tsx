@@ -4,6 +4,7 @@ import "./globals.scss";
 import "lenis/dist/lenis.css";
 import { storyblokInit, apiPlugin } from "@storyblok/react/rsc";
 import StoryblokProvider from "../providers/StoryblokProvider";
+import TransitionProvider from "../providers/TransitionProvider";
 import { Page } from "@/components/Page/Page";
 import { Hero } from "@/components/Hero/Hero";
 import ThemeSwitcher from "@/components/ThemeSwitcher/ThemeSwitcher";
@@ -13,6 +14,7 @@ import { RichText } from "@/components/RichText/RichText";
 import { SlideFolder } from "@/components/SlideFolder/SlideFolder";
 import { Footer } from "@/components/Footer/Footer";
 import { StickySect } from "@/components/StickySect/StickySect";
+import { CaseStudy } from "@/components/CaseStudy/CaseStudy";
 
 
 const Thunder = localFont({
@@ -89,7 +91,8 @@ storyblokInit({
     richText: RichText,
     highlightedRichText: HighlightedRichText,
     slideFolder: SlideFolder,
-    footer: Footer
+    footer: Footer,
+    caseStudy: CaseStudy
   }
 });
 
@@ -103,7 +106,7 @@ export default function RootLayout({
       <body className={`${Thunder.variable} ${Dirtyline.variable}`}>
         <StoryblokProvider>
           <ThemeSwitcher />
-          {children}
+          <TransitionProvider>{children}</TransitionProvider>
         </StoryblokProvider>
       </body>
     </html>

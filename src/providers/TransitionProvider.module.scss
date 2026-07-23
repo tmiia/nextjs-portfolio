@@ -1,0 +1,28 @@
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+.box {
+  position: fixed;
+  overflow: hidden;
+  will-change: top, left, width, height, border-radius;
+}
+
+.image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.veil {
+  position: fixed;
+  inset: 0;
+  background-color: var(--background-primary);
+  clip-path: inset(100% 0% 0% 0%);
+  will-change: clip-path;
+}

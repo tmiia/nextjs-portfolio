@@ -2,15 +2,19 @@
 import { storyblokEditable } from "@storyblok/react";
 import styles from './ProjectLink.module.scss'
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { Link } from "../Link/Link";
+import { useProjectTransition } from "@/providers/TransitionProvider";
 
 export type ProjectLinkType = {
   component: string;
   label: string;
   link: {
     id?: string;
-    url: string;
+    url?: string;
+    cached_url?: string;
+    linktype?: string;
     target?: string;
   };
   media: {
@@ -25,11 +29,53 @@ interface ProjectLinkProps {
 }
 
 export const ProjectLink = ({ blok }: ProjectLinkProps) => {
+  const router = useRouter();
+  const { startProjectTransition } = useProjectTransition();
   const ref = useRef<HTMLAnchorElement>(null)
   const imgRef = useRef<HTMLImageElement>(null)
   const lastPositionRef = useRef({ x: 0, y: 0 });
   const rotationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [isHovering, setIsHovering] = useState(false);
+
+  const rawUrl = blok.link?.url || blok.link?.cached_url || "";
+  const isExternal =
+    /^(https?:)?\/\//.test(rawUrl) || blok.link?.target === "_blank";
+  const normalizedPath = rawUrl.replace(/^\/+/, "").replace(/\/$/, "");
+  const href = isExternal ? rawUrl : `/${normalizedPath}`;
+
+  const handleClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (isExternal || !rawUrl) return;
+    event.preventDefault();
+
+    // Desktop animates the hovered preview image into the detail page. On
+    // mobile there is no hover (zero-size preview), so the provider plays a
+    // clip-path veil instead — we just need to fire the transition.
+    if (normalizedPath.startsWith("projects/")) {
+      const slug = normalizedPath.slice("projects/".length);
+      const rect = imgRef.current?.getBoundingClientRect();
+      const hasPreview = !!rect && rect.width > 0;
+      const isMobile =
+        typeof window !== "undefined" &&
+        window.matchMedia("(max-width: 780px)").matches;
+
+      if (slug && (hasPreview || isMobile)) {
+        // Same URL the destination loads, so it is cached by the time we arrive.
+        const filename = blok.media?.filename;
+        const hiSrc = filename ? `${filename}/m/1600x0` : "";
+        const imgSrc = imgRef.current?.currentSrc || imgRef.current?.src || hiSrc;
+
+        startProjectTransition({
+          imgSrc,
+          hiSrc,
+          rect: hasPreview ? rect! : new DOMRect(),
+          slug,
+        });
+        return;
+      }
+    }
+
+    router.push(href);
+  };
 
   useEffect(() => {
     if (ref.current) {
@@ -104,6 +150,8 @@ export const ProjectLink = ({ blok }: ProjectLinkProps) => {
     <figcaption className={styles.linkContainer} ref={ref}>
       <Link
         blok={blok}
+        href={href}
+        onClick={handleClick}
         className={`${styles.link} ${isHovering ? styles.linkHover : ''}`}
       />
       {blok.media?.filename && (

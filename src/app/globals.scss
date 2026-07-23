@@ -5,6 +5,8 @@
   --text-color: #363643;
   --title-color: #11214F;
   --primary-color: #1a1a1a;
+  --color-text-primary: #11214F;
+  --color-text-secondary: #5c5c6a;
   --switcher-border: #11214F;
   --switcher-bg: #ffffff42;
   --grain-primary: #bad3f09d;
@@ -20,12 +22,27 @@
   --text-color: #e0e0e0;
   --title-color: #e0e0e0;
   --primary-color: #ffffff;
+  --color-text-primary: #f4f4f4;
+  --color-text-secondary: #b8b8bd;
   --switcher-border: #EEF2FE;
   --switcher-bg: #ffffff;
   --grain-primary: #e8e8e847;
   --grain-secondary: #c1c1c126;
   --grain: 0.25;
   --grain-max: 0.25;
+}
+
+:root {
+  --page-padding: 0.75rem;
+
+  // Fallbacks used before next-themes sets data-theme (defaults to dark).
+  --background-color: #0a0a0f;
+  --color-text-primary: #f4f4f4;
+  --color-text-secondary: #b8b8bd;
+
+  @media screen and (min-width: 780px) {
+    --page-padding: 1.25rem;
+  }
 }
 
 * {

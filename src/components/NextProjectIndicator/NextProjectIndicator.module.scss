@@ -1,0 +1,18 @@
+.indicator {
+  margin-top: auto;
+  padding-top: 4rem;
+  font-family: var(--font-thunder);
+  font-size: clamp(0.85rem, 1.2vw, 0.9rem);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--color-text-primary);
+
+  @media screen and (max-width: 779px) {
+    padding-bottom: 0;
+  }
+
+  :global(.char) {
+    display: inline-block;
+    white-space: pre;
+  }
+}

@@ -1,0 +1,35 @@
+.cta {
+  position: fixed;
+  bottom: calc(var(--page-padding) + 0.5rem);
+  right: calc(var(--page-padding) + 0.5rem);
+  z-index: 8000;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #f4f4f4;
+  color: #141418;
+  text-decoration: none;
+  transition: transform 0.3s ease, background-color 0.3s ease;
+
+  &:hover {
+    transform: scale(1.08);
+
+    .arrow {
+      transform: translate(2px, -2px);
+    }
+  }
+
+  @media screen and (min-width: 780px) {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+}
+
+.arrow {
+  width: 40%;
+  height: 40%;
+  transition: transform 0.3s ease;
+}

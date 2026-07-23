@@ -8,7 +8,9 @@ export type LinkType = {
   label: string;
   link: {
     id?: string;
-    url: string;
+    url?: string;
+    cached_url?: string;
+    linktype?: string;
     target?: string;
   };
   [key: string]: any;
@@ -17,17 +19,26 @@ export type LinkType = {
 interface LinkProps {
   blok: LinkType;
   className?: string;
+  href?: string;
+  onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
 }
 
 export const Link = forwardRef<HTMLAnchorElement, LinkProps>(
-  ({ blok, className }, ref) => {
+  ({ blok, className, href, onClick }, ref) => {
+    const rawUrl = blok.link?.url || blok.link?.cached_url || "";
+    const isExternal =
+      /^(https?:)?\/\//.test(rawUrl) || blok.link?.target === "_blank";
+    const resolvedHref =
+      href ?? (rawUrl ? (isExternal ? rawUrl : `/${rawUrl.replace(/^\/+/, "")}`) : undefined);
+
     return (
       <a
         {...storyblokEditable(blok)}
         className={`${styles.link} ${className || ""}`}
         ref={ref}
-        href={blok.link?.url}
+        href={resolvedHref}
         target={blok.link?.target}
+        onClick={onClick}
       >
         {blok.label}
       </a>

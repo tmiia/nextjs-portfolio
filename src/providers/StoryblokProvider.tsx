@@ -9,6 +9,7 @@ import { RichText } from "../components/RichText/RichText";
 import { SlideFolder } from "../components/SlideFolder/SlideFolder";
 import { Footer } from "../components/Footer/Footer";
 import { StickySect } from "../components/StickySect/StickySect";
+import { CaseStudy } from "../components/CaseStudy/CaseStudy";
 
 storyblokInit({
   accessToken: process.env.NEXT_PUBLIC_STORYBLOK_API_TOKEN,
@@ -21,7 +22,8 @@ storyblokInit({
     richText: RichText,
     highlightedRichText: HighlightedRichText,
     slideFolder: SlideFolder,
-    footer: Footer
+    footer: Footer,
+    caseStudy: CaseStudy
   }
 });
 

@@ -1,0 +1,101 @@
+.project {
+  position: absolute;
+  inset: 0;
+  height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.card {
+  position: relative;
+  min-height: 100vh;
+  background-color: var(--background-color);
+  color: var(--color-text-primary);
+  padding: var(--page-padding);
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  letter-spacing: 0.12em;
+  font-family: var(--font-thunder);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1rem 0.5rem 4rem;
+  max-width: 60rem;
+
+  @media screen and (max-width: 779px) {
+    flex: 1;
+  }
+}
+
+.title {
+  font-family: var(--font-thunder);
+  font-size: clamp(2.5rem, 8vw, 6rem);
+  line-height: 0.95;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.description {
+  font-size: 0.9rem;
+  font-weight: 200;
+  line-height: 1.4;
+  max-width: 34rem;
+  color: var(--color-text-secondary);
+
+  &,
+  :where(p, span, a, strong, em, li) {
+    color: var(--color-text-secondary) !important;
+  }
+
+  p {
+    margin-bottom: 0.75rem;
+  }
+}
+
+.roles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.rolesLabel {
+  font-size: 0.75rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--color-text-primary);
+}
+
+.rolesList {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+
+  li {
+    font-size: 0.75rem;
+    color: var(--color-text-secondary);
+
+    &::before {
+      content: "•";
+      margin-right: 0.5rem;
+    }
+  }
+}

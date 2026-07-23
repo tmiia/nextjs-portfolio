@@ -1,0 +1,18 @@
+.viewer {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background-color: var(--background-color);
+}
+
+.localLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  pointer-events: none;
+}
+
+.localImage {
+  object-fit: cover;
+  will-change: top, left, width, height, transform, opacity;
+}
