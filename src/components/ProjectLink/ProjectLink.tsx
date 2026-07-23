@@ -107,7 +107,15 @@ export const ProjectLink = ({ blok }: ProjectLinkProps) => {
         className={`${styles.link} ${isHovering ? styles.linkHover : ''}`}
       />
       {blok.media?.filename && (
-        <img src={blok.media.filename} className={styles.image} ref={imgRef} alt={blok.media.alt || ''} />
+        <img
+          src={`${blok.media.filename}/m/600x0`}
+          srcSet={`${blok.media.filename}/m/300x0 300w, ${blok.media.filename}/m/600x0 600w, ${blok.media.filename}/m/900x0 900w`}
+          sizes="300px"
+          className={styles.image}
+          ref={imgRef}
+          alt={blok.media.alt || ''}
+          loading="lazy"
+        />
       )}
     </figcaption>
   );

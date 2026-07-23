@@ -88,6 +88,7 @@ export const CursorImagesTrail = ({ blok, cursorArea }: CursorImagesTrailProps) 
           className={styles.trailImage}
           width={200}
           height={112.5}
+          sizes="200px"
           priority={false}
         />
       ))}
