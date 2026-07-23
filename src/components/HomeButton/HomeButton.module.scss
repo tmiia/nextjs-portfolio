@@ -1,0 +1,47 @@
+.home {
+  position: fixed;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8000;
+  width: var(--project-btn-size);
+  height: var(--project-btn-size);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--primary-color);
+  color: var(--background-color);
+  text-decoration: none;
+  transition: transform 0.3s ease, background-color 0.3s ease, color 0.3s ease;
+  opacity: 0;
+
+  &:hover {
+    transform: translateX(-50%) scale(1.08);
+
+    .cross {
+      transform: rotate(90deg);
+    }
+  }
+}
+
+.visible {
+  animation: home-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cross {
+  width: 40%;
+  height: 40%;
+  transition: transform 0.3s ease;
+}
+
+@keyframes home-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+}

@@ -1,18 +1,19 @@
 .cta {
   position: fixed;
-  bottom: calc(var(--page-padding) + 0.5rem);
-  right: calc(var(--page-padding) + 0.5rem);
+  bottom: 1rem;
+  right: 1rem;
   z-index: 8000;
-  width: 3.5rem;
-  height: 3.5rem;
+  width: var(--project-btn-size);
+  height: var(--project-btn-size);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #f4f4f4;
-  color: #141418;
+  background-color: var(--primary-color);
+  color: var(--background-color);
   text-decoration: none;
-  transition: transform 0.3s ease, background-color 0.3s ease;
+  transition: transform 0.3s ease, background-color 0.3s ease, color 0.3s ease;
+  opacity: 0;
 
   &:hover {
     transform: scale(1.08);
@@ -21,15 +22,25 @@
       transform: translate(2px, -2px);
     }
   }
+}
 
-  @media screen and (min-width: 780px) {
-    width: 4.5rem;
-    height: 4.5rem;
-  }
+.visible {
+  animation: cta-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .arrow {
   width: 40%;
   height: 40%;
   transition: transform 0.3s ease;
+}
+
+@keyframes cta-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }

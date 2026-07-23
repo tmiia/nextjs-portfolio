@@ -5,18 +5,20 @@ interface ProjectCTAProps {
   href?: string;
   target?: string;
   label?: string;
+  visible?: boolean;
 }
 
 export const ProjectCTA = ({
   href,
   target,
   label = "Voir le projet",
+  visible,
 }: ProjectCTAProps) => {
   if (!href) return null;
 
   return (
     <a
-      className={styles.cta}
+      className={`${styles.cta} ${visible ? styles.visible : ""}`}
       href={href}
       target={target || "_blank"}
       rel="noopener noreferrer"

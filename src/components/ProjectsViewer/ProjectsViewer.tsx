@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import gsap from "gsap";
 import { CaseStudy, type CaseStudyType } from "../CaseStudy/CaseStudy";
 import { ProjectCTA } from "../ProjectCTA/ProjectCTA";
+import { HomeButton } from "../HomeButton/HomeButton";
 import { useProjectTransition } from "@/providers/TransitionProvider";
 import { WHEEL_THRESHOLD, OVERSCROLL_EVENT } from "./constants";
 import styles from "./ProjectsViewer.module.scss";
@@ -49,7 +50,15 @@ export const ProjectsViewer = ({ projects, initialSlug }: ProjectsViewerProps) =
   const lockRef = useRef(false);
   const accumRef = useRef(0);
 
-  const { notifyProjectReady } = useProjectTransition();
+  const { notifyProjectReady, pendingSlug } = useProjectTransition();
+
+  // Buttons animate in only once we're actually looking at the page: either on a
+  // direct load/refresh (no pending transition) or once the entry transition
+  // from the home page has finished and cleared its pending slug.
+  const [buttonsVisible, setButtonsVisible] = useState(false);
+  useEffect(() => {
+    if (!pendingSlug) setButtonsVisible(true);
+  }, [pendingSlug]);
 
   const [localOverlay, setLocalOverlay] = useState<{
     src: string;
@@ -80,6 +89,10 @@ export const ProjectsViewer = ({ projects, initialSlug }: ProjectsViewerProps) =
     const el = localImgRef.current;
     const { target } = localOverlay;
 
+    // Reset the buttons so they replay the fade/scale-in once the new project
+    // is revealed, just like the entry transition.
+    setButtonsVisible(false);
+
     gsap.set(el, {
       position: "fixed",
       top: 0,
@@ -94,6 +107,7 @@ export const ProjectsViewer = ({ projects, initialSlug }: ProjectsViewerProps) =
     const finish = () => {
       setLocalOverlay(null);
       lockRef.current = false;
+      setButtonsVisible(true);
     };
 
     const tl = gsap.timeline();
@@ -207,7 +221,13 @@ export const ProjectsViewer = ({ projects, initialSlug }: ProjectsViewerProps) =
         </div>
       )}
 
-      <ProjectCTA href={ctaHref} target={activeLiveUrl?.target} />
+      <HomeButton visible={buttonsVisible} />
+
+      <ProjectCTA
+        href={ctaHref}
+        target={activeLiveUrl?.target}
+        visible={buttonsVisible}
+      />
     </main>
   );
 };
