@@ -78,6 +78,11 @@ export const ProjectLink = ({ blok }: ProjectLinkProps) => {
   };
 
   useEffect(() => {
+    const canHover =
+      typeof window !== "undefined" &&
+      window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (!canHover) return;
+
     if (ref.current) {
       const mouseEnter = () => {
         setIsHovering(true);

@@ -55,6 +55,7 @@ export const ImageStack = ({
   const setCursorY = useRef<((v: number) => void) | null>(null);
   const cursorVisibleRef = useRef(false);
   const [mounted, setMounted] = useState(false);
+  const [hintDismissed, setHintDismissed] = useState(false);
 
   const hasMultiple = medias.length > 1;
 
@@ -120,6 +121,9 @@ export const ImageStack = ({
 
   const showCursor = (e: React.PointerEvent) => {
     const el = cursorRef.current;
+    // Skip touch pointers: on mobile the static hint handles the messaging and
+    // we don't want the follow label popping up on tap.
+    if (e.pointerType === "touch") return;
     if (!hasMultiple || !el || cursorVisibleRef.current) return;
     cursorVisibleRef.current = true;
     gsap.set(el, { x: e.clientX, y: e.clientY });
@@ -127,6 +131,7 @@ export const ImageStack = ({
   };
 
   const moveCursor = (e: React.PointerEvent) => {
+    if (e.pointerType === "touch") return;
     if (!cursorVisibleRef.current) {
       showCursor(e);
       return;
@@ -163,6 +168,7 @@ export const ImageStack = ({
   // carried over from one project to another.
   useEffect(() => {
     resetStack();
+    setHintDismissed(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActive]);
 
@@ -171,8 +177,14 @@ export const ImageStack = ({
 
     if (next >= medias.length) {
       resetStack();
+      // Back to the base image: show the hint again so it's clear the stack
+      // can be cycled through once more.
+      setHintDismissed(false);
       return;
     }
+
+    // Hide the hint as soon as the user starts revealing images.
+    setHintDismissed(true);
 
     const img = imgRefs.current[next];
     if (img) {
@@ -234,6 +246,15 @@ export const ImageStack = ({
           />
         </picture>
       ))}
+
+      {hasMultiple && (
+        <span
+          className={`${styles.hint} ${hintDismissed ? styles.hintHidden : ""}`}
+          aria-hidden
+        >
+          [tap to see more]
+        </span>
+      )}
 
       {hasMultiple &&
         mounted &&

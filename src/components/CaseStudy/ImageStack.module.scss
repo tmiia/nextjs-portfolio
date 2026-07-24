@@ -29,6 +29,36 @@
   transform-origin: center center;
 }
 
+.hint {
+  display: none;
+
+  @media screen and (max-width: 779px) {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 200;
+    pointer-events: none;
+    display: block;
+    padding: 0.5rem 0.7rem;
+    background-color: rgba(10, 10, 10, 0.6);
+    backdrop-filter: blur(6px);
+    color: #f4f4f4;
+    text-transform: uppercase;
+    white-space: nowrap;
+    font-size: 0.9rem;
+    font-family: var(--font-thunder);
+    font-weight: 200;
+    letter-spacing: 0.15em;
+    opacity: 1;
+    transition: opacity 0.3s ease;
+  }
+}
+
+.hintHidden {
+  opacity: 0;
+}
+
 .cursor {
   position: fixed;
   top: 0;
