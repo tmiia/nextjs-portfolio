@@ -1,7 +1,8 @@
-import { getStoryblokApi, StoryblokStory } from "@storyblok/react/rsc";
+import { StoryblokStory } from "@storyblok/react/rsc";
+import { getStoryblok } from "@/lib/storyblok";
 
 const fetchHomeData = async () => {
-  const storyblokApi = getStoryblokApi();
+  const storyblokApi = getStoryblok();
   try {
     const response = await storyblokApi.get('cdn/stories/home', {
       version: 'published'

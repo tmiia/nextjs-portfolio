@@ -14,6 +14,9 @@ import { CaseStudy } from "../components/CaseStudy/CaseStudy";
 storyblokInit({
   accessToken: process.env.NEXT_PUBLIC_STORYBLOK_API_TOKEN,
   use: [apiPlugin],
+  apiOptions: {
+    region: "eu",
+  },
   components: {
     page: Page,
     hero: Hero,

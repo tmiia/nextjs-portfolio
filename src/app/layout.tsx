@@ -2,19 +2,9 @@ import type { Metadata } from "next";
 import localFont from 'next/font/local'
 import "./globals.scss";
 import "lenis/dist/lenis.css";
-import { storyblokInit, apiPlugin } from "@storyblok/react/rsc";
 import StoryblokProvider from "../providers/StoryblokProvider";
 import TransitionProvider from "../providers/TransitionProvider";
-import { Page } from "@/components/Page/Page";
-import { Hero } from "@/components/Hero/Hero";
 import ThemeSwitcher from "@/components/ThemeSwitcher/ThemeSwitcher";
-import { CursorImagesTrail } from "@/components/CursorImagesTrail/CursorImagesTrail";
-import { HighlightedRichText } from "@/components/HighlightedRichText/HighlightedRichText";
-import { RichText } from "@/components/RichText/RichText";
-import { SlideFolder } from "@/components/SlideFolder/SlideFolder";
-import { Footer } from "@/components/Footer/Footer";
-import { StickySect } from "@/components/StickySect/StickySect";
-import { CaseStudy } from "@/components/CaseStudy/CaseStudy";
 
 
 const Thunder = localFont({
@@ -76,25 +66,6 @@ export const metadata: Metadata = {
     canonical: 'https://www.nehemiatelusma.com',
   },
 };
-
-storyblokInit({
-  accessToken: process.env.NEXT_PUBLIC_STORYBLOK_API_TOKEN,
-  use: [apiPlugin],
-  apiOptions: {
-    region: "eu",
-  },
-  components: {
-    page: Page,
-    hero: Hero,
-    cursorImagesTrail: CursorImagesTrail,
-    stickySect: StickySect,
-    richText: RichText,
-    highlightedRichText: HighlightedRichText,
-    slideFolder: SlideFolder,
-    footer: Footer,
-    caseStudy: CaseStudy
-  }
-});
 
 export default function RootLayout({
   children,

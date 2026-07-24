@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getStoryblokApi } from "@storyblok/react/rsc";
+import { getStoryblok } from "@/lib/storyblok";
 import { ProjectsViewer, type ViewerProject } from "@/components/ProjectsViewer/ProjectsViewer";
 import type { CaseStudyType } from "@/components/CaseStudy/CaseStudy";
 
@@ -15,7 +15,7 @@ type StoryblokStory = {
 type PageParams = { params: Promise<{ slug: string }> };
 
 const fetchProjects = async (): Promise<StoryblokStory[]> => {
-  const storyblokApi = getStoryblokApi();
+  const storyblokApi = getStoryblok();
   const { data } = await storyblokApi.get("cdn/stories", {
     starts_with: `${FOLDER}/`,
     is_startpage: false,
