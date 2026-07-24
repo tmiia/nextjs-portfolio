@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import gsap from "gsap";
 import styles from "./ImageStack.module.scss";
 
@@ -13,11 +14,9 @@ interface ImageStackProps {
   medias: CaseStudyMedia[];
   title: string;
   scrollRef: RefObject<HTMLElement | null>;
+  isActive?: boolean;
   onMainLoad?: (rect: DOMRect) => void;
 }
-
-const HOLD_DELAY = 400;
-const REVEAL_INTERVAL = 480;
 
 const buildSrc = (filename: string, width = 1600) =>
   filename ? `${filename}/m/${width}x0` : "";
@@ -26,17 +25,21 @@ export const ImageStack = ({
   medias,
   title,
   scrollRef,
+  isActive,
   onMainLoad,
 }: ImageStackProps) => {
   const wrapRef = useRef<HTMLDivElement>(null);
   const imgRefs = useRef<(HTMLImageElement | null)[]>([]);
   const revealedRef = useRef(1);
-  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const intervalTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const mainLoadedRef = useRef(false);
-  const [showHint, setShowHint] = useState(false);
+  const cursorRef = useRef<HTMLSpanElement>(null);
+  const setCursorX = useRef<((v: number) => void) | null>(null);
+  const setCursorY = useRef<((v: number) => void) | null>(null);
+  const [mounted, setMounted] = useState(false);
 
   const hasMultiple = medias.length > 1;
+
+  useEffect(() => setMounted(true), []);
 
   const handleMainLoad = () => {
     if (mainLoadedRef.current) return;
@@ -85,28 +88,75 @@ export const ImageStack = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Set up the cursor-following label once it's mounted (in the body portal).
+  // Everything (position + visibility) is driven through GSAP so there's no
+  // clash between GSAP's transform writes and CSS transforms.
   useEffect(() => {
-    return () => {
-      if (holdTimer.current) clearTimeout(holdTimer.current);
-      if (intervalTimer.current) clearInterval(intervalTimer.current);
-    };
-  }, []);
+    const el = cursorRef.current;
+    if (!el) return;
+    gsap.set(el, { scale: 0.8, autoAlpha: 0, x: 0, y: 0 });
+    setCursorX.current = gsap.quickTo(el, "x", { duration: 0.5, ease: "power3" });
+    setCursorY.current = gsap.quickTo(el, "y", { duration: 0.5, ease: "power3" });
+  }, [mounted]);
+
+  const showCursor = (e: React.PointerEvent) => {
+    const el = cursorRef.current;
+    if (!hasMultiple || !el) return;
+    gsap.set(el, { x: e.clientX, y: e.clientY });
+    gsap.to(el, { autoAlpha: 1, scale: 1, duration: 0.3, ease: "power3.out" });
+  };
+
+  const moveCursor = (e: React.PointerEvent) => {
+    setCursorX.current?.(e.clientX);
+    setCursorY.current?.(e.clientY);
+  };
+
+  const hideCursor = () => {
+    const el = cursorRef.current;
+    if (!el) return;
+    gsap.to(el, { autoAlpha: 0, scale: 0.8, duration: 0.25, ease: "power3.out" });
+  };
+
+  // Collapse the stack back to just the base image.
+  const resetStack = () => {
+    for (let i = 1; i < medias.length; i++) {
+      const img = imgRefs.current[i];
+      if (img) {
+        gsap.set(img, {
+          opacity: 0,
+          x: 0,
+          rotation: 0,
+          scale: 1,
+          zIndex: medias.length - i,
+        });
+      }
+    }
+    revealedRef.current = 1;
+  };
+
+  // Reset to the first image whenever we switch projects — no stack state is
+  // carried over from one project to another.
+  useEffect(() => {
+    resetStack();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isActive]);
 
   const revealNext = () => {
     const next = revealedRef.current;
+
     if (next >= medias.length) {
-      if (intervalTimer.current) clearInterval(intervalTimer.current);
+      resetStack();
       return;
     }
 
     const img = imgRefs.current[next];
     if (img) {
-      const rotation = gsap.utils.random(-8, 8);
-      const offset = gsap.utils.random(-12, 12);
+      const rotation = gsap.utils.random(-2.5, 2.5);
+      const offset = gsap.utils.random(-6, 6);
       gsap.set(img, { zIndex: 100 + next });
       gsap.fromTo(
         img,
-        { opacity: 0, scale: 1.06, rotation: rotation * 0.4 },
+        { opacity: 0, scale: 1.03, rotation: rotation * 0.4 },
         {
           opacity: 1,
           scale: 1,
@@ -121,39 +171,16 @@ export const ImageStack = ({
     revealedRef.current = next + 1;
   };
 
-  const startHold = () => {
-    if (!hasMultiple || revealedRef.current >= medias.length) return;
-    holdTimer.current = setTimeout(() => {
-      revealNext();
-      intervalTimer.current = setInterval(revealNext, REVEAL_INTERVAL);
-    }, HOLD_DELAY);
-  };
-
-  const endHold = () => {
-    if (holdTimer.current) {
-      clearTimeout(holdTimer.current);
-      holdTimer.current = null;
-    }
-    if (intervalTimer.current) {
-      clearInterval(intervalTimer.current);
-      intervalTimer.current = null;
-    }
-  };
-
   if (medias.length === 0) return null;
 
   return (
     <div
-      className={styles.wrap}
+      className={`${styles.wrap} ${hasMultiple ? styles.interactive : ""}`}
       ref={wrapRef}
-      onPointerEnter={() => hasMultiple && setShowHint(true)}
-      onPointerLeave={() => {
-        setShowHint(false);
-        endHold();
-      }}
-      onPointerDown={startHold}
-      onPointerUp={endHold}
-      onPointerCancel={endHold}
+      onPointerEnter={showCursor}
+      onPointerLeave={hideCursor}
+      onPointerMove={moveCursor}
+      onClick={() => hasMultiple && revealNext()}
     >
       {medias.map((media, i) => (
         <img
@@ -172,14 +199,14 @@ export const ImageStack = ({
         />
       ))}
 
-      {hasMultiple && (
-        <span
-          className={`${styles.hint} ${showHint ? styles.hintVisible : ""}`}
-          aria-hidden
-        >
-          (maintenir pour voir +)
-        </span>
-      )}
+      {hasMultiple &&
+        mounted &&
+        createPortal(
+          <span ref={cursorRef} className={styles.cursor} aria-hidden>
+            [click to see more]
+          </span>,
+          document.body
+        )}
     </div>
   );
 };

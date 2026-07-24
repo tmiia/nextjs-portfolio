@@ -6,6 +6,10 @@
   will-change: transform;
 }
 
+.interactive {
+  cursor: pointer;
+}
+
 .image {
   position: absolute;
   inset: 0;
@@ -17,26 +21,22 @@
   transform-origin: center center;
 }
 
-.hint {
-  position: absolute;
-  bottom: 1rem;
-  left: 50%;
-  transform: translateX(-50%) translateY(0.5rem);
-  z-index: 500;
-  padding: 0.5rem 1rem;
-  border-radius: 2rem;
-  background-color: rgba(10, 10, 10, 0.55);
+.cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9000;
+  pointer-events: none;
+  transform-origin: left top;
+  padding: 0.4rem 0.5rem;
+  background-color: rgba(10, 10, 10, 0.6);
   backdrop-filter: blur(6px);
   color: #f4f4f4;
-  font-size: 0.75rem;
-  letter-spacing: 1px;
   text-transform: uppercase;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
-.hintVisible {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
+  white-space: nowrap;
+  visibility: hidden; 
+  font-size: 0.8rem;
+  font-family: var(--font-thunder);
+  font-weight: 200;
+  letter-spacing: 0.15em;
 }
