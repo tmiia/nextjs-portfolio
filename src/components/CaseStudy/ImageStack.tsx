@@ -18,14 +18,25 @@ interface ImageStackProps {
   onMainLoad?: (rect: DOMRect) => void;
 }
 
-const SRCSET_WIDTHS = [640, 1024, 1600, 2000, 2560, 3200];
 
-const buildSrc = (filename: string, width = 1600) =>
-  filename ? `${filename}/m/${width}x0/filters:quality(90):format(webp)` : "";
+const DESKTOP_WIDTHS = [640, 1024, 1600, 2000, 2560, 3200];
+const MOBILE_WIDTHS = [480, 640, 828, 1080, 1290];
+const MOBILE_RATIO = 3 / 4;
 
-const buildSrcSet = (filename: string) =>
+const buildSrc = (filename: string, width = 1600, ratio?: number) => {
+  if (!filename) return "";
+  const height = ratio ? Math.round(width / ratio) : 0;
+  const crop = ratio ? "/smart" : "";
+  return `${filename}/m/${width}x${height}${crop}/filters:quality(90):format(webp)`;
+};
+
+const buildSrcSet = (
+  filename: string,
+  widths: number[] = DESKTOP_WIDTHS,
+  ratio?: number
+) =>
   filename
-    ? SRCSET_WIDTHS.map((w) => `${buildSrc(filename, w)} ${w}w`).join(", ")
+    ? widths.map((w) => `${buildSrc(filename, w, ratio)} ${w}w`).join(", ")
     : undefined;
 
 export const ImageStack = ({
@@ -197,22 +208,31 @@ export const ImageStack = ({
       onClick={() => hasMultiple && revealNext()}
     >
       {medias.map((media, i) => (
-        <img
-          key={media._uid || i}
-          ref={(el) => {
-            imgRefs.current[i] = el;
-          }}
-          src={buildSrc(media.filename)}
-          srcSet={buildSrcSet(media.filename)}
-          sizes="(max-width: 779px) calc(100vw - 1.5rem), calc(100vw - 4rem)"
-          alt={media.alt || title}
-          className={styles.image}
-          data-stack-index={i}
-          style={{ zIndex: medias.length - i, opacity: i === 0 ? 1 : 0 }}
-          loading={i === 0 ? "eager" : "lazy"}
-          draggable={false}
-          onLoad={i === 0 ? handleMainLoad : undefined}
-        />
+        <picture key={media._uid || i} className={styles.picture}>
+          <source
+            media="(max-width: 779px)"
+            srcSet={buildSrcSet(media.filename, MOBILE_WIDTHS, MOBILE_RATIO)}
+            sizes="calc(100vw - 1.5rem)"
+          />
+          <source
+            media="(min-width: 780px)"
+            srcSet={buildSrcSet(media.filename)}
+            sizes="calc(100vw - 4rem)"
+          />
+          <img
+            ref={(el) => {
+              imgRefs.current[i] = el;
+            }}
+            src={buildSrc(media.filename)}
+            alt={media.alt || title}
+            className={styles.image}
+            data-stack-index={i}
+            style={{ zIndex: medias.length - i, opacity: i === 0 ? 1 : 0 }}
+            loading={i === 0 ? "eager" : "lazy"}
+            draggable={false}
+            onLoad={i === 0 ? handleMainLoad : undefined}
+          />
+        </picture>
       ))}
 
       {hasMultiple &&

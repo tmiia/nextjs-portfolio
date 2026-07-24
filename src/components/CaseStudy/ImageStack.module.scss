@@ -4,6 +4,14 @@
   aspect-ratio: 16 / 9;
   transform-origin: center center;
   will-change: transform;
+
+  @media screen and (max-width: 779px) {
+    aspect-ratio: 3 / 4;
+  }
+}
+
+.picture {
+  display: contents;
 }
 
 .interactive {
