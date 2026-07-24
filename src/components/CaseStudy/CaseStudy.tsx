@@ -98,7 +98,6 @@ export const CaseStudy = forwardRef<HTMLElement, CaseStudyProps>(
           <ImageStack
             medias={blok.medias || []}
             title={blok.title || ""}
-            scrollRef={scrollRef}
             isActive={isActive}
             onMainLoad={onMainImageLoad}
           />

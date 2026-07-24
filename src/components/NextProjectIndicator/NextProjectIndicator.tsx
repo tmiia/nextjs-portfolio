@@ -28,14 +28,22 @@ export const NextProjectIndicator = ({
     const split = new SplitType(el, { types: "chars" });
     const chars = split.chars || [];
 
-    gsap.set(chars, { opacity: 0.25, fontWeight: 200 });
+    // Only opacity is animated (composited, no reflow). fontWeight is left to
+    // CSS so scrolling never triggers a text layout pass.
+    chars.forEach((char) => {
+      char.style.opacity = "0.25";
+    });
 
     // Overscroll accumulated past the bottom edge (fed by ProjectsViewer). The
     // reveal spans the whole scrollable content plus this switch distance, so it
     // fills up exactly as the next project is triggered.
     let overscroll = 0;
+    // Number of chars currently lit; used to only touch the ones that change.
+    let lastActive = 0;
+    let raf = 0;
 
     const apply = () => {
+      raf = 0;
       const max = scroller.scrollHeight - scroller.clientHeight;
       const denom = max + WHEEL_THRESHOLD;
       const progress = gsap.utils.clamp(
@@ -44,25 +52,35 @@ export const NextProjectIndicator = ({
         (scroller.scrollTop + overscroll) / denom
       );
       const active = Math.round(progress * chars.length);
-      chars.forEach((char, i) => {
-        const on = i < active;
-        gsap.set(char, {
-          opacity: on ? 1 : 0.25,
-          fontWeight: on ? 200 : 100,
-        });
-      });
+      if (active === lastActive) return;
+
+      if (active > lastActive) {
+        for (let i = lastActive; i < active; i++) {
+          if (chars[i]) chars[i].style.opacity = "1";
+        }
+      } else {
+        for (let i = active; i < lastActive; i++) {
+          if (chars[i]) chars[i].style.opacity = "0.25";
+        }
+      }
+      lastActive = active;
+    };
+
+    // Coalesce bursts of scroll/overscroll events into a single write per frame.
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(apply);
     };
 
     const onScroll = () => {
       const max = scroller.scrollHeight - scroller.clientHeight;
       // Leaving the bottom edge cancels any pending overscroll reveal.
       if (scroller.scrollTop < max - 1) overscroll = 0;
-      apply();
+      schedule();
     };
 
     const onOverscroll = (e: Event) => {
       overscroll = (e as CustomEvent<number>).detail || 0;
-      apply();
+      schedule();
     };
 
     scroller.addEventListener("scroll", onScroll, { passive: true });
@@ -70,6 +88,7 @@ export const NextProjectIndicator = ({
     apply();
 
     return () => {
+      if (raf) cancelAnimationFrame(raf);
       scroller.removeEventListener("scroll", onScroll);
       scroller.removeEventListener(OVERSCROLL_EVENT, onOverscroll);
       split.revert();

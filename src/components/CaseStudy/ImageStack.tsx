@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import gsap from "gsap";
 import styles from "./ImageStack.module.scss";
@@ -13,7 +13,6 @@ export type CaseStudyMedia = {
 interface ImageStackProps {
   medias: CaseStudyMedia[];
   title: string;
-  scrollRef: RefObject<HTMLElement | null>;
   isActive?: boolean;
   onMainLoad?: (rect: DOMRect) => void;
 }
@@ -42,7 +41,6 @@ const buildSrcSet = (
 export const ImageStack = ({
   medias,
   title,
-  scrollRef,
   isActive,
   onMainLoad,
 }: ImageStackProps) => {
@@ -67,39 +65,6 @@ export const ImageStack = ({
     const rect = wrapRef.current?.getBoundingClientRect();
     if (rect) onMainLoad?.(rect);
   };
-
-  // Soft-body skew driven by the active project's scroll velocity.
-  useEffect(() => {
-    const el = wrapRef.current;
-    if (!el) return;
-
-    let last = scrollRef.current?.scrollTop ?? 0;
-    let raf = 0;
-
-    const setSkew = gsap.quickTo(el, "skewY", { duration: 0.5, ease: "power3" });
-    const setRot = gsap.quickTo(el, "rotation", {
-      duration: 0.5,
-      ease: "power3",
-    });
-
-    const loop = () => {
-      const current = scrollRef.current?.scrollTop ?? 0;
-      const velocity = current - last;
-      last = current;
-
-      // Ignore huge jumps: those are programmatic scrollTop resets (project
-      // switch), not real user scrolling, and would trigger a phantom wobble.
-      const v = Math.abs(velocity) > 200 ? 0 : velocity;
-      const clamped = gsap.utils.clamp(-6, 6, v * 0.02);
-      setSkew(clamped);
-      setRot(clamped * 0.01);
-
-      raf = requestAnimationFrame(loop);
-    };
-
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [scrollRef]);
 
   // Fire the ready signal even if the image was already cached.
   useEffect(() => {

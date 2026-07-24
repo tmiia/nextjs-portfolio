@@ -28,11 +28,9 @@ const mainImageSrc = (project: ViewerProject) => {
 };
 
 // On-screen box of a project's main image, used to settle overlays onto it.
-// Flatten the soft-body skew first so we measure the real (untransformed) box.
 const mainImageRect = (section: HTMLElement | null): DOMRect | null => {
   const img = section?.querySelector('[data-stack-index="0"]');
   if (!img) return null;
-  if (img.parentElement) gsap.set(img.parentElement, { skewY: 0, rotation: 0 });
   return img.getBoundingClientRect();
 };
 
@@ -49,6 +47,9 @@ export const ProjectsViewer = ({ projects, initialSlug }: ProjectsViewerProps) =
   const sectionRefs = useRef<(HTMLElement | null)[]>([]);
   const lockRef = useRef(false);
   const accumRef = useRef(0);
+  // Re-evaluates whether the active project sits at an edge (and (de)attaches the
+  // wheel interceptor accordingly). Set up inside the wheel effect below.
+  const recheckEdgeRef = useRef<() => void>(() => {});
 
   const { notifyProjectReady, pendingSlug } = useProjectTransition();
 
@@ -145,19 +146,29 @@ export const ProjectsViewer = ({ projects, initialSlug }: ProjectsViewerProps) =
     };
   }, [localOverlay]);
 
-  // Wheel: scroll within the active project; overscroll at edges changes project.
+  // Wheel handling. The overscroll-to-switch behaviour only needs to intercept
+  // the wheel *at the top/bottom edge*. So we keep normal, mid-content scrolling
+  // fully native (compositor-driven, no main-thread blocking) and only attach a
+  // non-passive wheel listener while the active project sits at an edge. A
+  // passive, capturing scroll listener toggles it. This kills the scroll jank
+  // caused by a permanent non-passive wheel listener on window.
   useEffect(() => {
-    const onWheel = (e: WheelEvent) => {
+    const getActive = () => sectionRefs.current[activeIndexRef.current];
+    let attached = false;
+
+    const edgeState = (el: HTMLElement) => ({
+      atTop: el.scrollTop <= 0,
+      atBottom: el.scrollTop + el.clientHeight >= el.scrollHeight - 1,
+    });
+
+    const onEdgeWheel = (e: WheelEvent) => {
       if (lockRef.current) {
         e.preventDefault();
         return;
       }
-      const el = sectionRefs.current[activeIndexRef.current];
+      const el = getActive();
       if (!el) return;
-
-      const atTop = el.scrollTop <= 0;
-      const atBottom =
-        el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+      const { atTop, atBottom } = edgeState(el);
 
       if (e.deltaY > 0 && atBottom) {
         e.preventDefault();
@@ -171,14 +182,58 @@ export const ProjectsViewer = ({ projects, initialSlug }: ProjectsViewerProps) =
         accumRef.current += -e.deltaY;
         if (accumRef.current > WHEEL_THRESHOLD) goTo(activeIndexRef.current - 1);
       } else {
+        // Scrolling back into the content: hand control to native scrolling.
         if (accumRef.current !== 0) dispatchOverscroll(el, 0);
         accumRef.current = 0;
+        detach();
       }
     };
 
-    window.addEventListener("wheel", onWheel, { passive: false });
-    return () => window.removeEventListener("wheel", onWheel);
+    const attach = () => {
+      if (attached) return;
+      attached = true;
+      window.addEventListener("wheel", onEdgeWheel, { passive: false });
+    };
+
+    const detach = () => {
+      if (!attached) return;
+      attached = false;
+      window.removeEventListener("wheel", onEdgeWheel);
+    };
+
+    // Attach the interceptor only when parked at an edge; otherwise stay native.
+    const recheck = () => {
+      const el = getActive();
+      if (!el) return;
+      const { atTop, atBottom } = edgeState(el);
+      if (atTop || atBottom) {
+        attach();
+      } else {
+        detach();
+        if (accumRef.current !== 0) {
+          dispatchOverscroll(el, 0);
+          accumRef.current = 0;
+        }
+      }
+    };
+    recheckEdgeRef.current = recheck;
+
+    // Capturing so we catch scroll from the (non-bubbling) inner .project scroller.
+    window.addEventListener("scroll", recheck, { passive: true, capture: true });
+    recheck();
+
+    return () => {
+      detach();
+      window.removeEventListener("scroll", recheck, true);
+      recheckEdgeRef.current = () => {};
+    };
   }, [goTo]);
+
+  // After a project switch we land at the top edge (no scroll event fires for a
+  // fresh scroller), so re-evaluate the edge state to re-arm the interceptor.
+  useEffect(() => {
+    recheckEdgeRef.current();
+  }, [activeIndex]);
 
   // Reflect the active project in the URL without a real navigation.
   useEffect(() => {
