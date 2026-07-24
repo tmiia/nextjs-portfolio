@@ -5,7 +5,7 @@ import { CaseStudy, type CaseStudyType } from "../CaseStudy/CaseStudy";
 import { ProjectCTA } from "../ProjectCTA/ProjectCTA";
 import { HomeButton } from "../HomeButton/HomeButton";
 import { useProjectTransition } from "@/providers/TransitionProvider";
-import { WHEEL_THRESHOLD, OVERSCROLL_EVENT } from "./constants";
+import { WHEEL_THRESHOLD, TOUCH_THRESHOLD, OVERSCROLL_EVENT } from "./constants";
 import styles from "./ProjectsViewer.module.scss";
 
 export type ViewerProject = {
@@ -189,16 +189,82 @@ export const ProjectsViewer = ({ projects, initialSlug }: ProjectsViewerProps) =
       }
     };
 
+    // --- Touch (mobile) ------------------------------------------------------
+    // Touch scrolling emits no wheel events, so the switch-on-overscroll logic
+    // above never fires on mobile. We mirror it here: a permanent *passive*
+    // touch tracker accumulates finger travel past an edge (perf-safe, never
+    // blocks scrolling), while a non-passive edge touchmove — attached only when
+    // parked at an edge — suppresses the native rubber-band so the drag feels
+    // like it's driving the transition instead of bouncing back.
+    let touchPrevY = 0;
+    let touchTracking = false;
+    // Set by the passive tracker; read by the non-passive edge handler to decide
+    // whether to preventDefault. The passive listener is registered first, so it
+    // updates this before the edge handler runs for the same event.
+    let suppressTouch = false;
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return;
+      touchPrevY = e.touches[0].clientY;
+      touchTracking = true;
+      suppressTouch = false;
+    };
+
+    const onTouchTrack = (e: TouchEvent) => {
+      if (!touchTracking || lockRef.current) return;
+      const el = getActive();
+      if (!el || e.touches.length !== 1) return;
+      const y = e.touches[0].clientY;
+      const deltaY = touchPrevY - y; // >0 => dragging up (scrolling down)
+      touchPrevY = y;
+      const { atTop, atBottom } = edgeState(el);
+
+      if (deltaY > 0 && atBottom) {
+        suppressTouch = true;
+        accumRef.current += deltaY;
+        dispatchOverscroll(
+          el,
+          Math.min(accumRef.current / TOUCH_THRESHOLD, 1) * WHEEL_THRESHOLD
+        );
+        if (accumRef.current > TOUCH_THRESHOLD) goTo(activeIndexRef.current + 1);
+      } else if (deltaY < 0 && atTop) {
+        suppressTouch = true;
+        accumRef.current += -deltaY;
+        if (accumRef.current > TOUCH_THRESHOLD) goTo(activeIndexRef.current - 1);
+      } else {
+        suppressTouch = false;
+        if (accumRef.current !== 0) dispatchOverscroll(el, 0);
+        accumRef.current = 0;
+      }
+    };
+
+    const onTouchEnd = () => {
+      touchTracking = false;
+      suppressTouch = false;
+      // Released without switching: relax the indicator back to rest.
+      if (accumRef.current !== 0 && !lockRef.current) {
+        const el = getActive();
+        if (el) dispatchOverscroll(el, 0);
+        accumRef.current = 0;
+      }
+    };
+
+    const onEdgeTouch = (e: TouchEvent) => {
+      if (lockRef.current || suppressTouch) e.preventDefault();
+    };
+
     const attach = () => {
       if (attached) return;
       attached = true;
       window.addEventListener("wheel", onEdgeWheel, { passive: false });
+      window.addEventListener("touchmove", onEdgeTouch, { passive: false });
     };
 
     const detach = () => {
       if (!attached) return;
       attached = false;
       window.removeEventListener("wheel", onEdgeWheel);
+      window.removeEventListener("touchmove", onEdgeTouch);
     };
 
     // Attach the interceptor only when parked at an edge; otherwise stay native.
@@ -220,11 +286,21 @@ export const ProjectsViewer = ({ projects, initialSlug }: ProjectsViewerProps) =
 
     // Capturing so we catch scroll from the (non-bubbling) inner .project scroller.
     window.addEventListener("scroll", recheck, { passive: true, capture: true });
+    // Passive touch tracker is always on (never blocks scrolling) and keeps the
+    // finger position / overscroll accumulation in sync regardless of edge state.
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchTrack, { passive: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("touchcancel", onTouchEnd, { passive: true });
     recheck();
 
     return () => {
       detach();
       window.removeEventListener("scroll", recheck, true);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchTrack);
+      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("touchcancel", onTouchEnd);
       recheckEdgeRef.current = () => {};
     };
   }, [goTo]);
