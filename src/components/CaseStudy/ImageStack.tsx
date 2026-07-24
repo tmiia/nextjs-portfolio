@@ -35,6 +35,7 @@ export const ImageStack = ({
   const cursorRef = useRef<HTMLSpanElement>(null);
   const setCursorX = useRef<((v: number) => void) | null>(null);
   const setCursorY = useRef<((v: number) => void) | null>(null);
+  const cursorVisibleRef = useRef(false);
   const [mounted, setMounted] = useState(false);
 
   const hasMultiple = medias.length > 1;
@@ -101,12 +102,17 @@ export const ImageStack = ({
 
   const showCursor = (e: React.PointerEvent) => {
     const el = cursorRef.current;
-    if (!hasMultiple || !el) return;
+    if (!hasMultiple || !el || cursorVisibleRef.current) return;
+    cursorVisibleRef.current = true;
     gsap.set(el, { x: e.clientX, y: e.clientY });
     gsap.to(el, { autoAlpha: 1, scale: 1, duration: 0.3, ease: "power3.out" });
   };
 
   const moveCursor = (e: React.PointerEvent) => {
+    if (!cursorVisibleRef.current) {
+      showCursor(e);
+      return;
+    }
     setCursorX.current?.(e.clientX);
     setCursorY.current?.(e.clientY);
   };
@@ -114,6 +120,7 @@ export const ImageStack = ({
   const hideCursor = () => {
     const el = cursorRef.current;
     if (!el) return;
+    cursorVisibleRef.current = false;
     gsap.to(el, { autoAlpha: 0, scale: 0.8, duration: 0.25, ease: "power3.out" });
   };
 
