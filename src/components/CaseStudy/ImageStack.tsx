@@ -18,8 +18,15 @@ interface ImageStackProps {
   onMainLoad?: (rect: DOMRect) => void;
 }
 
+const SRCSET_WIDTHS = [640, 1024, 1600, 2000, 2560, 3200];
+
 const buildSrc = (filename: string, width = 1600) =>
-  filename ? `${filename}/m/${width}x0` : "";
+  filename ? `${filename}/m/${width}x0/filters:quality(90):format(webp)` : "";
+
+const buildSrcSet = (filename: string) =>
+  filename
+    ? SRCSET_WIDTHS.map((w) => `${buildSrc(filename, w)} ${w}w`).join(", ")
+    : undefined;
 
 export const ImageStack = ({
   medias,
@@ -196,6 +203,8 @@ export const ImageStack = ({
             imgRefs.current[i] = el;
           }}
           src={buildSrc(media.filename)}
+          srcSet={buildSrcSet(media.filename)}
+          sizes="(max-width: 779px) calc(100vw - 1.5rem), calc(100vw - 4rem)"
           alt={media.alt || title}
           className={styles.image}
           data-stack-index={i}
