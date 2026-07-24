@@ -8,11 +8,27 @@ import { NextProjectIndicator } from "../NextProjectIndicator/NextProjectIndicat
 
 type RoleItem = string | { label?: string; value?: string; name?: string; _uid?: string };
 
+type StoryblokLink = {
+  url?: string;
+  cached_url?: string;
+  target?: string;
+  linktype?: string;
+  [key: string]: any;
+};
+
+type TeamMember = {
+  name?: string;
+  link?: StoryblokLink;
+  _uid?: string;
+  [key: string]: any;
+};
+
 export type CaseStudyType = {
   component: string;
   title?: string;
   description?: StoryblokRichTextNode;
   roles?: RoleItem[];
+  team?: TeamMember[];
   medias?: CaseStudyMedia[];
   liveUrl?: {
     url?: string;
@@ -34,8 +50,18 @@ interface CaseStudyProps {
 }
 
 const getRoleLabel = (role: RoleItem): string => {
-  if (typeof role === "string") return role;
-  return role.label || role.value || role.name || "";
+  const raw =
+    typeof role === "string"
+      ? role
+      : role.name || role.label || role.value || "";
+  return raw.replace(/_/g, " ");
+};
+
+const getLinkHref = (link?: StoryblokLink): string | undefined => {
+  const rawUrl = link?.url || link?.cached_url || "";
+  if (!rawUrl) return undefined;
+  const isExternal = /^(https?:)?\/\//.test(rawUrl) || link?.target === "_blank";
+  return isExternal ? rawUrl : `/${rawUrl.replace(/^\/+/, "")}`;
 };
 
 export const CaseStudy = forwardRef<HTMLElement, CaseStudyProps>(
@@ -51,6 +77,10 @@ export const CaseStudy = forwardRef<HTMLElement, CaseStudyProps>(
     const roles = (blok.roles || [])
       .map(getRoleLabel)
       .filter((label) => label.trim().length > 0);
+
+    const team = (blok.team || []).filter(
+      (member) => (member.name || "").trim().length > 0
+    );
 
     const description = blok.description
       ? (richTextResolver().render(blok.description) as string)
@@ -85,11 +115,37 @@ export const CaseStudy = forwardRef<HTMLElement, CaseStudyProps>(
 
             {roles.length > 0 && (
               <div className={styles.roles}>
-                <p className={styles.rolesLabel}>Ce que j&apos;ai fais :</p>
+                <p className={styles.rolesLabel}>My roles</p>
                 <ul className={styles.rolesList}>
                   {roles.map((role, i) => (
                     <li key={i}>{role}</li>
                   ))}
+                </ul>
+              </div>
+            )}
+
+            {team.length > 0 && (
+              <div className={styles.roles}>
+                <ul className={styles.rolesList}>
+                  {team.map((member, i) => {
+                    const href = getLinkHref(member.link);
+                    return (
+                      <li key={member._uid || i}>
+                        {href ? (
+                          <a
+                            className={styles.teamLink}
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {member.name}
+                          </a>
+                        ) : (
+                          member.name
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             )}

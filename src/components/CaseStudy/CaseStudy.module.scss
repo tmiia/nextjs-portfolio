@@ -59,7 +59,7 @@
 }
 
 .description {
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 200;
   line-height: 1.4;
   max-width: 34rem;
@@ -82,7 +82,7 @@
 }
 
 .rolesLabel {
-  font-size: 0.75rem;
+  font-size: 1.15rem;
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--color-text-primary);
@@ -93,14 +93,22 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1rem;
+  max-width: 34rem;
 
   li {
-    font-size: 0.75rem;
+    font-size: 0.95rem;
+    font-weight: 200;
     color: var(--color-text-secondary);
+  }
+}
 
-    &::before {
-      content: "•";
-      margin-right: 0.5rem;
-    }
+.teamLink {
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  // text-underline-offset: 0.2em;
+  transition: color 0.2s ease;
+
+  &:hover {
+    color: var(--color-text-primary);
   }
 }
