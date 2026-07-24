@@ -51,6 +51,11 @@
   line-height: 0.95;
   text-transform: uppercase;
   font-weight: 500;
+
+  &::first-letter {
+    font-family: var(--font-dirtyline);
+    font-weight: 500;
+  }
 }
 
 .description {
