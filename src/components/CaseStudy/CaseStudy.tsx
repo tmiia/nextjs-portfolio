@@ -30,6 +30,8 @@ export type CaseStudyType = {
   roles?: RoleItem[];
   team?: TeamMember[];
   medias?: CaseStudyMedia[];
+  videoPoster?: { filename?: string; alt?: string; [key: string]: any };
+  videoUrl?: StoryblokLink | string;
   liveUrl?: {
     url?: string;
     cached_url?: string;
@@ -62,6 +64,13 @@ const getLinkHref = (link?: StoryblokLink): string | undefined => {
   if (!rawUrl) return undefined;
   const isExternal = /^(https?:)?\/\//.test(rawUrl) || link?.target === "_blank";
   return isExternal ? rawUrl : `/${rawUrl.replace(/^\/+/, "")}`;
+};
+
+// The video field can be a plain string or a Storyblok link object (type "url").
+const getVideoUrl = (value?: StoryblokLink | string): string | undefined => {
+  if (!value) return undefined;
+  const raw = typeof value === "string" ? value : value.url || value.cached_url || "";
+  return raw.trim() || undefined;
 };
 
 export const CaseStudy = forwardRef<HTMLElement, CaseStudyProps>(
@@ -100,6 +109,8 @@ export const CaseStudy = forwardRef<HTMLElement, CaseStudyProps>(
             title={blok.title || ""}
             isActive={isActive}
             onMainLoad={onMainImageLoad}
+            videoUrl={getVideoUrl(blok.videoUrl)}
+            videoPoster={blok.videoPoster?.filename}
           />
 
           <div className={styles.content}>

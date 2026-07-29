@@ -15,12 +15,18 @@ interface ImageStackProps {
   title: string;
   isActive?: boolean;
   onMainLoad?: (rect: DOMRect) => void;
+  videoUrl?: string;
+  videoPoster?: string;
 }
 
 
 const DESKTOP_WIDTHS = [640, 1024, 1600, 2000, 2560, 3200];
 const MOBILE_WIDTHS = [480, 640, 828, 1080, 1290];
 const MOBILE_RATIO = 3 / 4;
+
+const VIDEO_EXT = /\.(mp4|webm|mov|m4v|ogg|ogv)(\?.*)?$/i;
+
+const isVideo = (filename?: string) => !!filename && VIDEO_EXT.test(filename);
 
 const buildSrc = (filename: string, width = 1600, ratio?: number) => {
   if (!filename) return "";
@@ -43,9 +49,16 @@ export const ImageStack = ({
   title,
   isActive,
   onMainLoad,
+  videoUrl,
+  videoPoster,
 }: ImageStackProps) => {
+  // A video URL, when present, takes the base slot (index 0) of the stack.
+  const items: CaseStudyMedia[] = videoUrl
+    ? [{ filename: videoUrl }, ...medias]
+    : medias;
+
   const wrapRef = useRef<HTMLDivElement>(null);
-  const imgRefs = useRef<(HTMLImageElement | null)[]>([]);
+  const imgRefs = useRef<(HTMLImageElement | HTMLVideoElement | null)[]>([]);
   const revealedRef = useRef(1);
   const mainLoadedRef = useRef(false);
   const cursorRef = useRef<HTMLSpanElement>(null);
@@ -55,7 +68,7 @@ export const ImageStack = ({
   const [mounted, setMounted] = useState(false);
   const [hintDismissed, setHintDismissed] = useState(false);
 
-  const hasMultiple = medias.length > 1;
+  const hasMultiple = items.length > 1;
 
   useEffect(() => setMounted(true), []);
 
@@ -66,10 +79,18 @@ export const ImageStack = ({
     if (rect) onMainLoad?.(rect);
   };
 
-  // Fire the ready signal even if the image was already cached.
+  // Fire the ready signal even if the media was already cached.
   useEffect(() => {
     const first = imgRefs.current[0];
-    if (first?.complete && first.naturalWidth > 0) handleMainLoad();
+    if (
+      first instanceof HTMLImageElement &&
+      first.complete &&
+      first.naturalWidth > 0
+    ) {
+      handleMainLoad();
+    } else if (first instanceof HTMLVideoElement && first.readyState >= 2) {
+      handleMainLoad();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -114,7 +135,7 @@ export const ImageStack = ({
 
   // Collapse the stack back to just the base image.
   const resetStack = () => {
-    for (let i = 1; i < medias.length; i++) {
+    for (let i = 1; i < items.length; i++) {
       const img = imgRefs.current[i];
       if (img) {
         gsap.set(img, {
@@ -122,7 +143,7 @@ export const ImageStack = ({
           x: 0,
           rotation: 0,
           scale: 1,
-          zIndex: medias.length - i,
+          zIndex: items.length - i,
         });
       }
     }
@@ -140,7 +161,7 @@ export const ImageStack = ({
   const revealNext = () => {
     const next = revealedRef.current;
 
-    if (next >= medias.length) {
+    if (next >= items.length) {
       resetStack();
       // Back to the base image: show the hint again so it's clear the stack
       // can be cycled through once more.
@@ -173,7 +194,7 @@ export const ImageStack = ({
     revealedRef.current = next + 1;
   };
 
-  if (medias.length === 0) return null;
+  if (items.length === 0) return null;
 
   return (
     <div
@@ -184,33 +205,63 @@ export const ImageStack = ({
       onPointerMove={moveCursor}
       onClick={() => hasMultiple && revealNext()}
     >
-      {medias.map((media, i) => (
-        <picture key={media._uid || i} className={styles.picture}>
-          <source
-            media="(max-width: 779px)"
-            srcSet={buildSrcSet(media.filename, MOBILE_WIDTHS, MOBILE_RATIO)}
-            sizes="calc(100vw - 1.5rem)"
-          />
-          <source
-            media="(min-width: 780px)"
-            srcSet={buildSrcSet(media.filename)}
-            sizes="calc(100vw - 4rem)"
-          />
-          <img
-            ref={(el) => {
-              imgRefs.current[i] = el;
-            }}
-            src={buildSrc(media.filename)}
-            alt={media.alt || title}
-            className={styles.image}
-            data-stack-index={i}
-            style={{ zIndex: medias.length - i, opacity: i === 0 ? 1 : 0 }}
-            loading={i === 0 ? "eager" : "lazy"}
-            draggable={false}
-            onLoad={i === 0 ? handleMainLoad : undefined}
-          />
-        </picture>
-      ))}
+      {items.map((media, i) => {
+        // Only the base media (index 0) can be a video; the rest stay images.
+        if (i === 0 && isVideo(media.filename)) {
+          return (
+            <video
+              key={media._uid || i}
+              ref={(el) => {
+                imgRefs.current[i] = el;
+              }}
+              src={media.filename}
+              poster={videoPoster ? buildSrc(videoPoster) : undefined}
+              className={styles.image}
+              data-stack-index={i}
+              style={{
+                zIndex: items.length - i,
+                opacity: 1,
+                backgroundColor: "var(--background-color)",
+              }}
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="auto"
+              draggable={false}
+              onLoadedData={handleMainLoad}
+            />
+          );
+        }
+
+        return (
+          <picture key={media._uid || i} className={styles.picture}>
+            <source
+              media="(max-width: 779px)"
+              srcSet={buildSrcSet(media.filename, MOBILE_WIDTHS, MOBILE_RATIO)}
+              sizes="calc(100vw - 1.5rem)"
+            />
+            <source
+              media="(min-width: 780px)"
+              srcSet={buildSrcSet(media.filename)}
+              sizes="calc(100vw - 4rem)"
+            />
+            <img
+              ref={(el) => {
+                imgRefs.current[i] = el;
+              }}
+              src={buildSrc(media.filename)}
+              alt={media.alt || title}
+              className={styles.image}
+              data-stack-index={i}
+              style={{ zIndex: items.length - i, opacity: i === 0 ? 1 : 0 }}
+              loading={i === 0 ? "eager" : "lazy"}
+              draggable={false}
+              onLoad={i === 0 ? handleMainLoad : undefined}
+            />
+          </picture>
+        );
+      })}
 
       {hasMultiple && (
         <span

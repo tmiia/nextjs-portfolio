@@ -23,7 +23,11 @@ const dispatchOverscroll = (section: HTMLElement | null, amount: number) => {
 };
 
 const mainImageSrc = (project: ViewerProject) => {
-  const filename = project.content?.medias?.[0]?.filename;
+  // Prefer an explicit poster (needed for video-first projects, whose base
+  // media isn't an image in `medias`); fall back to the first image otherwise.
+  const filename =
+    project.content?.videoPoster?.filename ||
+    project.content?.medias?.[0]?.filename;
   return filename ? `${filename}/m/1600x0` : "";
 };
 
@@ -345,7 +349,7 @@ export const ProjectsViewer = ({ projects, initialSlug }: ProjectsViewerProps) =
         <div className={styles.localLayer} aria-hidden>
           <img
             ref={localImgRef}
-            src={localOverlay.src}
+            src={localOverlay.src || undefined}
             alt=""
             className={styles.localImage}
           />
