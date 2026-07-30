@@ -7,10 +7,12 @@ import gsap from 'gsap';
 
 interface MaskedCascadingLettersProps {
   children : any,
-  play: boolean
+  play: boolean,
+  /** Show the final revealed title instantly, without the cascade animation. */
+  instant?: boolean
 }
 
-export const MaskedCascadingLetters = ({ children, play }: MaskedCascadingLettersProps) => {
+export const MaskedCascadingLetters = ({ children, play, instant = false }: MaskedCascadingLettersProps) => {
 
   const ref = useRef<HTMLElement>(null);
   const refclone1 = useRef<HTMLElement>(null);
@@ -21,6 +23,11 @@ export const MaskedCascadingLetters = ({ children, play }: MaskedCascadingLetter
   useEffect(() => {
     if (play) {
       const elements = [refclone1.current, refclone2.current, refclone3.current, refclone4.current]
+
+      if (instant) {
+        gsap.set(elements, { opacity: 1, clearProps: 'transform' });
+        return;
+      }
 
       gsap.set(elements, {opacity: 1});
 
@@ -49,7 +56,7 @@ export const MaskedCascadingLetters = ({ children, play }: MaskedCascadingLetter
 
       });
     }
-  }, [play]);
+  }, [play, instant]);
 
   return (
     <div className={styles.masked}>

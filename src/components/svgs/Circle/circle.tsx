@@ -8,15 +8,16 @@ interface CircleProps {
   color?: string,
   isFill?: boolean,
   play?: boolean,
-  className?: string
+  className?: string,
+  instant?: boolean
 }
 
-export const Circle = ({ height = 16, width = 16, color, isFill, play, className }: CircleProps) => {
+export const Circle = ({ height = 16, width = 16, color, isFill, play, className, instant = false }: CircleProps) => {
   const ref = useRef(null)
   const circleColor = color || 'var(--background-primary, #ffffff)';
 
   useEffect(() => {
-    if (play) {
+    if (play && !instant) {
       gsap.fromTo(ref.current,
         {
           scale: 0.6,
@@ -33,7 +34,7 @@ export const Circle = ({ height = 16, width = 16, color, isFill, play, className
         }
       )
     }
-  }, [play]);
+  }, [play, instant]);
 
   return (
     <svg

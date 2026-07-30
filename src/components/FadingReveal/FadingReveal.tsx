@@ -8,21 +8,26 @@ export interface FadingRevealProps {
   duration?: number;
   delay?: number;
   play: boolean;
+  /** Jump straight to the revealed state without playing the fade. */
+  instant?: boolean;
 }
 
-export const FadingReveal = ({ children, duration = 0.5, delay = 0, play }: FadingRevealProps) => {
+export const FadingReveal = ({ children, duration = 0.5, delay = 0, play, instant = false }: FadingRevealProps) => {
   const ref = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (play && ref.current) {
-      gsap.to(ref.current, {
-        opacity: 1,
-        duration,
-        ease: 'expo.inOut',
-        delay
-      });
+    if (!play || !ref.current) return;
+    if (instant) {
+      gsap.set(ref.current, { opacity: 1 });
+      return;
     }
-  }, [play, duration, delay]);
+    gsap.to(ref.current, {
+      opacity: 1,
+      duration,
+      ease: 'expo.inOut',
+      delay
+    });
+  }, [play, duration, delay, instant]);
 
   return cloneElement(children, {
     ref,

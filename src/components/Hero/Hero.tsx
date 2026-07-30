@@ -21,9 +21,10 @@ interface HeroProps {
     timezone?: string;
   };
   isLoading?: boolean;
+  skipIntro?: boolean;
 }
 
-export const Hero = ({ blok, isLoading = false }: HeroProps) => {
+export const Hero = ({ blok, isLoading = false, skipIntro = false }: HeroProps) => {
   const [loadingPulse, setLoadingPulse] = useState<number>(0);
 
   useEffect(() => {
@@ -66,7 +67,7 @@ export const Hero = ({ blok, isLoading = false }: HeroProps) => {
         className={styles.heroTitles}
         style={{zIndex: isLoading ? 1500 : 1}}
       >
-        <MaskedCascadingLetters play={!isLoading}>
+        <MaskedCascadingLetters play={!isLoading} instant={skipIntro}>
           <h1 className={styles.title}>
             {blok.highlightedTitle || ''}
           </h1>
@@ -79,35 +80,38 @@ export const Hero = ({ blok, isLoading = false }: HeroProps) => {
               width={24}
               isFill={loadingPulse === 0}
               play={!isLoading}
+              instant={skipIntro}
             />
             <Circle
               height={24}
               width={24}
               isFill={loadingPulse === 1}
               play={!isLoading}
+              instant={skipIntro}
             />
             <Circle
               height={24}
               width={24}
               isFill={loadingPulse === 2}
               play={!isLoading}
+              instant={skipIntro}
             />
           </div>
-          <FadingReveal play={!isLoading} delay={0.8} duration={2.1}>
+          <FadingReveal play={!isLoading} delay={0.8} duration={2.1} instant={skipIntro}>
             <h3 className={styles.subtitle}>
               {blok.highlightedSubtitle || ''}
             </h3>
           </FadingReveal>
         </div>
       </div>
-      <FadingReveal play={!isLoading} delay={0.9} duration={1}>
+      <FadingReveal play={!isLoading} delay={0.9} duration={1} instant={skipIntro}>
         <p className={styles.heroOverview}>
           {blok.overview || ''}
         </p>
       </FadingReveal>
 
       <div className={styles.heroInfoPositions}>
-        <FadingReveal play={!isLoading} delay={1} duration={1}>
+        <FadingReveal play={!isLoading} delay={1} duration={1} instant={skipIntro}>
           <div className={styles.heroInfo}>
             <p className={styles.heroInfoTitle}>{blok.jobTitle || ''}</p>
             <p>{blok.jobSituation || ''}</p>
@@ -117,7 +121,7 @@ export const Hero = ({ blok, isLoading = false }: HeroProps) => {
       </div>
 
       <div className={styles.heroInfoLocations}>
-        <FadingReveal play={!isLoading} delay={1.1} duration={1}>
+        <FadingReveal play={!isLoading} delay={1.1} duration={1} instant={skipIntro}>
           <div className={styles.heroInfo}>
             <p className={styles.heroInfoTitle}>{blok.locationName || ''}</p>
             <p suppressHydrationWarning>{time}</p>
