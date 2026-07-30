@@ -8,7 +8,6 @@ export interface FadingRevealProps {
   duration?: number;
   delay?: number;
   play: boolean;
-  /** Jump straight to the revealed state without playing the fade. */
   instant?: boolean;
 }
 

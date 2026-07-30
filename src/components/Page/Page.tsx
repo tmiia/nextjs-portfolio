@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
+import { useProjectTransition } from "@/providers/TransitionProvider";
 
 interface PageProps {
   blok: {
@@ -18,11 +19,9 @@ const INTRO_PLAYED_KEY = "home-intro-played";
 
 export const Page = ({ blok }: PageProps) => {
   const [loading, setLoading] = useState(true);
-  // When the intro has already played this session (e.g. coming back from a
-  // case study), children should render their final state without replaying
-  // their entrance animations.
   const [skipIntro, setSkipIntro] = useState(false);
   const lenisRef = useRef<Lenis | null>(null);
+  const { backTransition, notifyHomeReady } = useProjectTransition();
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
@@ -49,9 +48,6 @@ export const Page = ({ blok }: PageProps) => {
     };
   }, []);
 
-  // The intro loader should only play once per session (first real visit or
-  // refresh), not every time the home page remounts — e.g. when coming back
-  // from a case study. We flag it in sessionStorage and skip it on return.
   useLayoutEffect(() => {
     if (sessionStorage.getItem(INTRO_PLAYED_KEY)) {
       setSkipIntro(true);
@@ -75,6 +71,63 @@ export const Page = ({ blok }: PageProps) => {
       };
     }
   }, [loading]);
+
+  useLayoutEffect(() => {
+    if (!backTransition || loading) return;
+
+    if (backTransition.sameProject) {
+      window.scrollTo(0, backTransition.scrollY);
+      return;
+    }
+
+    const row = document.querySelector(
+      `[data-project-slug="${backTransition.slug}"]`
+    );
+    const slide = row?.closest<HTMLElement>(".js-slide") ?? null;
+    if (!slide) {
+      window.scrollTo(0, backTransition.scrollY);
+      return;
+    }
+
+    let docTop = 0;
+    let el: HTMLElement | null = slide;
+    while (el) {
+      docTop += el.offsetTop;
+      el = el.offsetParent as HTMLElement | null;
+    }
+    const stickyTop = parseFloat(slide.style.top) || 0;
+    window.scrollTo(0, Math.max(0, docTop - stickyTop));
+  }, [backTransition, loading]);
+
+  useEffect(() => {
+    if (!backTransition) return;
+    lenisRef.current?.stop();
+    return () => {
+      lenisRef.current?.start();
+    };
+  }, [backTransition]);
+
+  useEffect(() => {
+    if (!backTransition) return;
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        ScrollTrigger.refresh();
+        const el = document.querySelector(
+          `[data-project-slug="${backTransition.slug}"]`
+        );
+        notifyHomeReady(
+          backTransition.slug,
+          el ? el.getBoundingClientRect() : null
+        );
+      });
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+  }, [backTransition, notifyHomeReady]);
 
   return (
     <main {...storyblokEditable(blok)}>

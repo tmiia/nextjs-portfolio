@@ -42,6 +42,10 @@ export const ProjectLink = ({ blok }: ProjectLinkProps) => {
     /^(https?:)?\/\//.test(rawUrl) || blok.link?.target === "_blank";
   const normalizedPath = rawUrl.replace(/^\/+/, "").replace(/\/$/, "");
   const href = isExternal ? rawUrl : `/${normalizedPath}`;
+  const projectSlug =
+    !isExternal && normalizedPath.startsWith("projects/")
+      ? normalizedPath.slice("projects/".length)
+      : undefined;
 
   const handleClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (isExternal || !rawUrl) return;
@@ -152,7 +156,11 @@ export const ProjectLink = ({ blok }: ProjectLinkProps) => {
   }, []);
 
   return (
-    <figcaption className={styles.linkContainer} ref={ref}>
+    <figcaption
+      className={styles.linkContainer}
+      ref={ref}
+      data-project-slug={projectSlug}
+    >
       <Link
         blok={blok}
         href={href}

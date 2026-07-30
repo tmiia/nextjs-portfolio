@@ -55,7 +55,31 @@ export const ProjectsViewer = ({ projects, initialSlug }: ProjectsViewerProps) =
   // wheel interceptor accordingly). Set up inside the wheel effect below.
   const recheckEdgeRef = useRef<() => void>(() => {});
 
-  const { notifyProjectReady, pendingSlug } = useProjectTransition();
+  const { notifyProjectReady, startBackTransition, pendingSlug } =
+    useProjectTransition();
+
+  const handleBack = useCallback(
+    (event: React.MouseEvent<HTMLAnchorElement>) => {
+      event.preventDefault();
+      const index = activeIndexRef.current;
+      const project = projects[index];
+      const section = sectionRefs.current[index];
+      const rect = mainImageRect(section);
+      const el = section?.querySelector('[data-stack-index="0"]');
+      const imgSrc =
+        el instanceof HTMLImageElement
+          ? el.currentSrc || el.src
+          : mainImageSrc(project);
+
+      startBackTransition({
+        imgSrc,
+        hiSrc: imgSrc,
+        rect: rect ?? new DOMRect(),
+        slug: project?.slug ?? "",
+      });
+    },
+    [projects, startBackTransition]
+  );
 
   // Buttons animate in only once we're actually looking at the page: either on a
   // direct load/refresh (no pending transition) or once the entry transition
@@ -356,7 +380,7 @@ export const ProjectsViewer = ({ projects, initialSlug }: ProjectsViewerProps) =
         </div>
       )}
 
-      <HomeButton visible={buttonsVisible} />
+      <HomeButton visible={buttonsVisible} onBack={handleBack} />
 
       <ProjectCTA
         href={ctaHref}

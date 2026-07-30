@@ -13,24 +13,26 @@ import gsap from "gsap";
 import styles from "./TransitionProvider.module.scss";
 
 type StartParams = {
-  /** Low-res preview src, already cached, used for an instant start. */
   imgSrc: string;
-  /** High-res src (same URL the destination loads) faded in on top. */
   hiSrc: string;
   rect: DOMRect;
   slug: string;
 };
 
+type EntryInfo = { slug: string; scrollY: number };
+type BackInfo = {
+  slug: string;
+  scrollY: number;
+  sameProject: boolean;
+};
+
 type TransitionContextValue = {
-  /** Entry transition from the home page (preview image grows, then reveals). */
   startProjectTransition: (params: StartParams) => void;
-  /**
-   * Destination signals it is mounted and its main image is loaded, passing the
-   * on-screen rect of that image so the overlay can settle onto it seamlessly.
-   * No-op if no transition is pending.
-   */
+  startBackTransition: (params: StartParams) => void;
   notifyProjectReady: (slug: string, rect: DOMRect) => void;
+  notifyHomeReady: (slug: string, rect: DOMRect | null) => void;
   pendingSlug: string | null;
+  backTransition: BackInfo | null;
 };
 
 const TransitionContext = createContext<TransitionContextValue | null>(null);
@@ -46,16 +48,19 @@ export const useProjectTransition = () => {
 };
 
 type Phase = "idle" | "cover" | "waiting" | "reveal";
+type Mode = "forward" | "back";
 
 const COVER_DURATION = 0.85;
 const COVER_EASE = "power4.out";
 const REVEAL_DURATION = 0.75;
 const REVEAL_EASE = "power3.inOut";
 const HIRES_FADE = 0.35;
+const PREVIEW_WIDTH = 300;
+const PREVIEW_RATIO = 16 / 9;
+const BACK_SHRINK_DURATION = 0.6;
+const BACK_SHRINK_EASE = "power3.inOut";
+const BACK_POOF_DURATION = 0.35;
 
-// Mobile: a plain veil wipes upward. It rises from the bottom to cover the
-// screen (cover), then keeps going up and off the top to reveal the
-// destination (reveal). No image, no geometry handoff — just clip-path.
 const MOBILE_QUERY = "(max-width: 780px)";
 const VEIL_COVER_DURATION = 0.5;
 const VEIL_REVEAL_DURATION = 0.5;
@@ -74,14 +79,15 @@ export const TransitionProvider = ({ children }: { children: ReactNode }) => {
   overlayRef.current = overlay;
 
   const [pendingSlug, setPendingSlug] = useState<string | null>(null);
+  const [backTransition, setBackTransition] = useState<BackInfo | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const veilRef = useRef<HTMLDivElement>(null);
   const hiRef = useRef<HTMLImageElement>(null);
   const phaseRef = useRef<Phase>("idle");
+  const modeRef = useRef<Mode>("forward");
   const destRectRef = useRef<DOMRect | null>(null);
+  const entryRef = useRef<EntryInfo | null>(null);
 
-  // Track small screens so we can swap the image transition for a lightweight
-  // clip-path veil. Kept in a ref too for use inside stable callbacks.
   const [isMobile, setIsMobile] = useState(false);
   const isMobileRef = useRef(false);
   useLayoutEffect(() => {
@@ -97,21 +103,22 @@ export const TransitionProvider = ({ children }: { children: ReactNode }) => {
 
   const cleanup = useCallback(() => {
     phaseRef.current = "idle";
+    modeRef.current = "forward";
     destRectRef.current = null;
     setOverlay(null);
     setPendingSlug(null);
+    setBackTransition(null);
   }, []);
 
   const startProjectTransition = useCallback((params: StartParams) => {
     destRectRef.current = null;
+    modeRef.current = "forward";
+    entryRef.current = { slug: params.slug, scrollY: window.scrollY };
     setPendingSlug(params.slug);
     setOverlay(params);
   }, []);
 
-  // Phase 3 (reveal): settle the fullscreen overlay onto the destination image's
-  // real box (FLIP), so the handoff to the live image is pixel-seamless.
   const reveal = useCallback(() => {
-    // Mobile: keep wiping upward, off the top edge, to reveal the new page.
     if (isMobileRef.current) {
       const veil = veilRef.current;
       if (!veil) {
@@ -136,7 +143,6 @@ export const TransitionProvider = ({ children }: { children: ReactNode }) => {
     }
     phaseRef.current = "reveal";
 
-    // Fallback: if we never learned the destination geometry, just fade out.
     if (!rect) {
       gsap.to(box, {
         opacity: 0,
@@ -159,9 +165,60 @@ export const TransitionProvider = ({ children }: { children: ReactNode }) => {
     });
   }, [cleanup]);
 
+  const backReveal = useCallback(() => {
+    const box = boxRef.current;
+    const rect = destRectRef.current;
+    if (!box) {
+      cleanup();
+      return;
+    }
+    phaseRef.current = "reveal";
+
+    if (!rect) {
+      gsap.to(box, {
+        opacity: 0,
+        duration: REVEAL_DURATION * 0.5,
+        ease: "power2.out",
+        onComplete: cleanup,
+      });
+      return;
+    }
+
+    const thumbW = PREVIEW_WIDTH;
+    const thumbH = PREVIEW_WIDTH / PREVIEW_RATIO;
+    const left = rect.left + rect.width / 2 - thumbW / 2;
+    const top = rect.top + rect.height / 2 - thumbH / 2;
+
+    const tl = gsap.timeline({ onComplete: cleanup });
+    tl.to(box, {
+      top,
+      left,
+      width: thumbW,
+      height: thumbH,
+      borderRadius: 8,
+      rotation: -5,
+      duration: BACK_SHRINK_DURATION,
+      ease: BACK_SHRINK_EASE,
+    }).to(
+      box,
+      {
+        scale: 0,
+        opacity: 0,
+        transformOrigin: "center center",
+        duration: BACK_POOF_DURATION,
+        ease: "power2.in",
+      },
+      "+=0.05"
+    );
+  }, [cleanup]);
+
   const notifyProjectReady = useCallback(
     (slug: string, rect: DOMRect) => {
-      if (phaseRef.current === "waiting" && overlayRef.current?.slug === slug) {
+      if (
+        modeRef.current === "forward" &&
+        phaseRef.current === "waiting" &&
+        overlayRef.current?.slug === slug
+      ) {
         destRectRef.current = rect;
         reveal();
       }
@@ -169,17 +226,66 @@ export const TransitionProvider = ({ children }: { children: ReactNode }) => {
     [reveal]
   );
 
-  // Phase 1 (cover): grow the preview image to fullscreen, then navigate.
-  // Phase 2 (waiting): hold until the destination reports it is ready.
-  // Phase 3 (reveal): handled by `reveal()` once notified.
+  const notifyHomeReady = useCallback(
+    (slug: string, rect: DOMRect | null) => {
+      if (
+        modeRef.current === "back" &&
+        phaseRef.current === "waiting" &&
+        overlayRef.current?.slug === slug
+      ) {
+        destRectRef.current = rect;
+        if (isMobileRef.current) reveal();
+        else backReveal();
+      }
+    },
+    [reveal, backReveal]
+  );
+
+  const startBackTransition = useCallback((params: StartParams) => {
+    const entry = entryRef.current;
+
+    if (!entry) {
+      routerRef.current.push("/");
+      return;
+    }
+
+    if (isMobileRef.current) {
+      destRectRef.current = null;
+      modeRef.current = "back";
+      setPendingSlug(params.slug);
+      setBackTransition({
+        slug: params.slug,
+        scrollY: entry.scrollY,
+        sameProject: entry.slug === params.slug,
+      });
+      setOverlay(params);
+      return;
+    }
+
+    if (params.rect.width === 0) {
+      routerRef.current.push("/");
+      return;
+    }
+
+    destRectRef.current = null;
+    modeRef.current = "back";
+    setPendingSlug(params.slug);
+    setBackTransition({
+      slug: params.slug,
+      scrollY: entry.scrollY,
+      sameProject: entry.slug === params.slug,
+    });
+    setOverlay(params);
+  }, []);
+
   useLayoutEffect(() => {
     if (!overlay) return;
     const { slug } = overlay;
 
-    // Mobile: open the veil from the center to the edges, then navigate.
     if (isMobileRef.current) {
       const veil = veilRef.current;
       if (!veil) return;
+      const isBack = modeRef.current === "back";
       phaseRef.current = "cover";
       gsap.set(veil, { clipPath: CLIP_HIDDEN_BOTTOM });
 
@@ -190,7 +296,8 @@ export const TransitionProvider = ({ children }: { children: ReactNode }) => {
         ease: VEIL_EASE,
       }).add(() => {
         phaseRef.current = "waiting";
-        routerRef.current.push(`/projects/${slug}`);
+        if (isBack) routerRef.current.push("/", { scroll: false });
+        else routerRef.current.push(`/projects/${slug}`);
       });
 
       const failSafe = setTimeout(() => {
@@ -203,12 +310,43 @@ export const TransitionProvider = ({ children }: { children: ReactNode }) => {
       };
     }
 
+    if (modeRef.current === "back") {
+      const box = boxRef.current;
+      if (!box) return;
+      const { rect } = overlay;
+      phaseRef.current = "cover";
+
+      if (hiRef.current?.complete && hiRef.current.naturalWidth > 0) {
+        gsap.set(hiRef.current, { opacity: 1 });
+      }
+
+      gsap.set(box, {
+        position: "fixed",
+        top: rect.top,
+        left: rect.left,
+        width: rect.width,
+        height: rect.height,
+        opacity: 1,
+        borderRadius: 12,
+      });
+
+      phaseRef.current = "waiting";
+      routerRef.current.push("/", { scroll: false });
+
+      const failSafe = setTimeout(() => {
+        if (phaseRef.current === "waiting") backReveal();
+      }, 5000);
+
+      return () => {
+        clearTimeout(failSafe);
+      };
+    }
+
     if (!boxRef.current) return;
     const box = boxRef.current;
     const { rect } = overlay;
     phaseRef.current = "cover";
 
-    // If the high-res image is already cached, show it right away.
     if (hiRef.current?.complete && hiRef.current.naturalWidth > 0) {
       gsap.set(hiRef.current, { opacity: 1 });
     }
@@ -237,7 +375,6 @@ export const TransitionProvider = ({ children }: { children: ReactNode }) => {
       routerRef.current.push(`/projects/${slug}`);
     });
 
-    // Safety net: reveal even if the ready signal never arrives.
     const failSafe = setTimeout(() => {
       if (phaseRef.current === "waiting") reveal();
     }, 5000);
@@ -246,11 +383,18 @@ export const TransitionProvider = ({ children }: { children: ReactNode }) => {
       tl.kill();
       clearTimeout(failSafe);
     };
-  }, [overlay, reveal]);
+  }, [overlay, reveal, backReveal]);
 
   return (
     <TransitionContext.Provider
-      value={{ startProjectTransition, notifyProjectReady, pendingSlug }}
+      value={{
+        startProjectTransition,
+        startBackTransition,
+        notifyProjectReady,
+        notifyHomeReady,
+        pendingSlug,
+        backTransition,
+      }}
     >
       {children}
       {overlay && (

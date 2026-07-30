@@ -8,7 +8,6 @@ import gsap from 'gsap';
 interface MaskedCascadingLettersProps {
   children : any,
   play: boolean,
-  /** Show the final revealed title instantly, without the cascade animation. */
   instant?: boolean
 }
 
