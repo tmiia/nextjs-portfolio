@@ -95,6 +95,37 @@ export const ProjectsViewer = ({ projects, initialSlug }: ProjectsViewerProps) =
   } | null>(null);
   const localImgRef = useRef<HTMLImageElement>(null);
 
+  const isTransitioning = !!pendingSlug || !!localOverlay;
+
+  useLayoutEffect(() => {
+    lockRef.current = isTransitioning;
+
+    for (const section of sectionRefs.current) {
+      if (!section) continue;
+      if (isTransitioning) {
+        section.style.overflowY = "hidden";
+        section.scrollTop = 0;
+      } else {
+        section.style.overflowY = "";
+      }
+    }
+  }, [isTransitioning]);
+
+  useEffect(() => {
+    if (!isTransitioning) return;
+
+    const block = (e: Event) => {
+      e.preventDefault();
+    };
+
+    window.addEventListener("wheel", block, { passive: false });
+    window.addEventListener("touchmove", block, { passive: false });
+    return () => {
+      window.removeEventListener("wheel", block);
+      window.removeEventListener("touchmove", block);
+    };
+  }, [isTransitioning]);
+
   const goTo = useCallback(
     (rawTarget: number) => {
       if (lockRef.current) return;
@@ -135,7 +166,6 @@ export const ProjectsViewer = ({ projects, initialSlug }: ProjectsViewerProps) =
 
     const finish = () => {
       setLocalOverlay(null);
-      lockRef.current = false;
       setButtonsVisible(true);
     };
 
