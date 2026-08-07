@@ -15,6 +15,9 @@ import styles from "./TransitionProvider.module.scss";
 type StartParams = {
   imgSrc: string;
   hiSrc: string;
+  /** Same candidates the destination hero will offer, so both resolve to one file. */
+  hiSrcSet?: string;
+  hiSizes?: string;
   rect: DOMRect;
   slug: string;
 };
@@ -36,6 +39,20 @@ type TransitionContextValue = {
 };
 
 const TransitionContext = createContext<TransitionContextValue | null>(null);
+
+/**
+ * Pull the destination hero into the HTTP cache. A detached image is enough,
+ * and it starts inside the click handler rather than waiting for the overlay to
+ * render — which the mobile path never does, since it shows a veil instead.
+ */
+const warmHero = ({ hiSrc, hiSrcSet, hiSizes }: StartParams) => {
+  if (!hiSrcSet && !hiSrc) return;
+  const img = new Image();
+  // `sizes` has to be set before `srcset` or the candidate picked is the wrong one.
+  if (hiSizes) img.sizes = hiSizes;
+  if (hiSrcSet) img.srcset = hiSrcSet;
+  else img.src = hiSrc;
+};
 
 export const useProjectTransition = () => {
   const ctx = useContext(TransitionContext);
@@ -114,6 +131,13 @@ export const TransitionProvider = ({ children }: { children: ReactNode }) => {
     destRectRef.current = null;
     modeRef.current = "forward";
     entryRef.current = { slug: params.slug, scrollY: window.scrollY };
+
+    // The cover animation owns the next ~850ms whatever happens. Kick the route
+    // payload and the hero off now so they land inside that window instead of
+    // starting once it ends.
+    routerRef.current.prefetch(`/projects/${params.slug}`);
+    warmHero(params);
+
     setPendingSlug(params.slug);
     setOverlay(params);
   }, []);
@@ -248,6 +272,10 @@ export const TransitionProvider = ({ children }: { children: ReactNode }) => {
       routerRef.current.push("/");
       return;
     }
+
+    // Mobile veils for 500ms before pushing; the home payload can be fetched
+    // during that window rather than after it.
+    routerRef.current.prefetch("/");
 
     if (isMobileRef.current) {
       destRectRef.current = null;
@@ -407,6 +435,8 @@ export const TransitionProvider = ({ children }: { children: ReactNode }) => {
               <img
                 ref={hiRef}
                 src={overlay.hiSrc}
+                srcSet={overlay.hiSrcSet}
+                sizes={overlay.hiSizes}
                 alt=""
                 className={styles.image}
                 style={{ opacity: 0 }}

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { Link } from "../Link/Link";
-import { buildSrc } from "../CaseStudy/ImageStack";
+import { buildSrc, heroSource, MOBILE_MEDIA } from "../CaseStudy/ImageStack";
 import { useProjectTransition } from "@/providers/TransitionProvider";
 
 export type ProjectLinkType = {
@@ -64,14 +64,21 @@ export const ProjectLink = ({ blok }: ProjectLinkProps) => {
         window.matchMedia("(max-width: 780px)").matches;
 
       if (slug && (hasPreview || isMobile)) {
-        // Same URL the destination loads, so it is cached by the time we arrive.
+        // The candidates the case study hero will offer, so the overlay warms
+        // the very file the destination asks for instead of a second one. The
+        // breakpoint has to match ImageStack's, not the provider's.
         const filename = blok.media?.filename;
+        const hero = filename
+          ? heroSource(filename, window.matchMedia(MOBILE_MEDIA).matches)
+          : null;
         const hiSrc = filename ? buildSrc(filename, 1600) : "";
         const imgSrc = imgRef.current?.currentSrc || imgRef.current?.src || hiSrc;
 
         startProjectTransition({
           imgSrc,
           hiSrc,
+          hiSrcSet: hero?.srcSet,
+          hiSizes: hero?.sizes,
           rect: hasPreview ? rect! : new DOMRect(),
           slug,
         });

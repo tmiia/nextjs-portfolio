@@ -55,6 +55,21 @@ const buildSrcSet = (
     ? widths.map((w) => `${buildSrc(filename, w, ratio)} ${w}w`).join(", ")
     : undefined;
 
+export const MOBILE_MEDIA = "(max-width: 779px)";
+const DESKTOP_MEDIA = "(min-width: 780px)";
+const MOBILE_SIZES = "calc(100vw - 1.5rem)";
+const DESKTOP_SIZES = "calc(100vw - 4rem)";
+
+/**
+ * The srcset/sizes pair the hero media resolves to. Exported so the transition
+ * overlay can warm the exact file the case study is about to request: any other
+ * width would be a second download rather than a prefetch.
+ */
+export const heroSource = (filename: string, mobile = false) =>
+  mobile
+    ? { srcSet: buildSrcSet(filename, MOBILE_WIDTHS, MOBILE_RATIO), sizes: MOBILE_SIZES }
+    : { srcSet: buildSrcSet(filename, DESKTOP_WIDTHS), sizes: DESKTOP_SIZES };
+
 export const ImageStack = ({
   medias,
   title,
@@ -267,14 +282,14 @@ export const ImageStack = ({
         return (
           <picture key={media._uid || i} className={styles.picture}>
             <source
-              media="(max-width: 779px)"
+              media={MOBILE_MEDIA}
               srcSet={buildSrcSet(media.filename, MOBILE_WIDTHS, MOBILE_RATIO)}
-              sizes="calc(100vw - 1.5rem)"
+              sizes={MOBILE_SIZES}
             />
             <source
-              media="(min-width: 780px)"
+              media={DESKTOP_MEDIA}
               srcSet={buildSrcSet(media.filename)}
-              sizes="calc(100vw - 4rem)"
+              sizes={DESKTOP_SIZES}
             />
             <img
               ref={(el) => {

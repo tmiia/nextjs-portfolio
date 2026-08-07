@@ -47,6 +47,16 @@ const mainImageRect = (section: HTMLElement | null): DOMRect | null => {
   return img.getBoundingClientRect();
 };
 
+// Whichever candidate the project already downloaded — neighbours stay mounted
+// thanks to `isNear`, so reusing their resolved URL makes the overlay a cache
+// hit instead of a second request for the same picture at another width.
+const loadedMainSrc = (section: HTMLElement | null, project: ViewerProject) => {
+  const el = section?.querySelector('[data-stack-index="0"]');
+  return el instanceof HTMLImageElement
+    ? el.currentSrc || el.src
+    : mainImageSrc(project);
+};
+
 export const ProjectsViewer = ({ projects, initialSlug }: ProjectsViewerProps) => {
   const initialIndex = Math.max(
     0,
@@ -73,11 +83,7 @@ export const ProjectsViewer = ({ projects, initialSlug }: ProjectsViewerProps) =
     const project = projects[index];
     const section = sectionRefs.current[index];
     const rect = mainImageRect(section);
-    const el = section?.querySelector('[data-stack-index="0"]');
-    const imgSrc =
-      el instanceof HTMLImageElement
-        ? el.currentSrc || el.src
-        : mainImageSrc(project);
+    const imgSrc = loadedMainSrc(section, project);
 
     startBackTransition({
       imgSrc,
@@ -150,7 +156,10 @@ export const ProjectsViewer = ({ projects, initialSlug }: ProjectsViewerProps) =
       if (target === activeIndexRef.current) return;
       lockRef.current = true;
       accumRef.current = 0;
-      setLocalOverlay({ src: mainImageSrc(projects[target]), target });
+      setLocalOverlay({
+        src: loadedMainSrc(sectionRefs.current[target], projects[target]),
+        target,
+      });
     },
     [projects]
   );
