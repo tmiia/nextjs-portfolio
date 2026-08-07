@@ -14,15 +14,93 @@ type StoryblokStory = {
 
 type PageParams = { params: Promise<{ slug: string }> };
 
+const slugFromProjectLink = (link?: {
+  url?: string;
+  cached_url?: string;
+}): string | null => {
+  const raw = link?.url || link?.cached_url || "";
+  const normalized = raw.replace(/^\/+/, "").replace(/\/$/, "");
+  if (!normalized.startsWith(`${FOLDER}/`)) return null;
+  return normalized.slice(FOLDER.length + 1) || null;
+};
+
+/** Walk the home story and collect project slugs in slide / list order. */
+const orderFromHome = (home: { content?: { body?: any[] } } | null): string[] => {
+  const order: string[] = [];
+  const seen = new Set<string>();
+
+  const pushSlug = (slug: string | null) => {
+    if (!slug || seen.has(slug)) return;
+    seen.add(slug);
+    order.push(slug);
+  };
+
+  const collectFromLists = (lists: any[] | undefined) => {
+    for (const list of lists || []) {
+      for (const item of list?.list || []) {
+        pushSlug(slugFromProjectLink(item?.link));
+      }
+    }
+  };
+
+  const walk = (bloks: any[] | undefined) => {
+    for (const blok of bloks || []) {
+      if (!blok || typeof blok !== "object") continue;
+
+      if (blok.component === "slideFolder") {
+        for (const slide of blok.slides || []) {
+          collectFromLists(slide?.projects);
+        }
+        continue;
+      }
+
+      for (const value of Object.values(blok)) {
+        if (Array.isArray(value) && value[0]?._uid) walk(value);
+      }
+    }
+  };
+
+  walk(home?.content?.body);
+  return order;
+};
+
+const sortByHomeOrder = (
+  stories: StoryblokStory[],
+  order: string[]
+): StoryblokStory[] => {
+  if (order.length === 0) return stories;
+
+  const rank = new Map(order.map((slug, i) => [slug, i]));
+  return [...stories].sort((a, b) => {
+    const ai = rank.has(a.slug) ? rank.get(a.slug)! : Number.MAX_SAFE_INTEGER;
+    const bi = rank.has(b.slug) ? rank.get(b.slug)! : Number.MAX_SAFE_INTEGER;
+    if (ai !== bi) return ai - bi;
+    return 0;
+  });
+};
+
 const fetchProjects = async (): Promise<StoryblokStory[]> => {
   const storyblokApi = getStoryblok();
-  const { data } = await storyblokApi.get("cdn/stories", {
+  const { data: projectsData } = await storyblokApi.get("cdn/stories", {
     starts_with: `${FOLDER}/`,
     is_startpage: false,
     sort_by: "position:asc",
     version: "published",
   });
-  return (data.stories as StoryblokStory[]) || [];
+
+  const stories = (projectsData.stories as StoryblokStory[]) || [];
+
+  let order: string[] = [];
+  try {
+    const { data: homeData } = await storyblokApi.get("cdn/stories/home", {
+      version: "published",
+    });
+    order = orderFromHome(homeData.story ?? null);
+  } catch (error) {
+    console.error("Error fetching home project order:", error);
+  }
+
+  return sortByHomeOrder(stories, order);
 };
 
 export async function generateStaticParams() {

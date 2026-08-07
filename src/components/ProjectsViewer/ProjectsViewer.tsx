@@ -58,27 +58,32 @@ export const ProjectsViewer = ({ projects, initialSlug }: ProjectsViewerProps) =
   const { notifyProjectReady, startBackTransition, pendingSlug } =
     useProjectTransition();
 
+  const goHome = useCallback(() => {
+    if (lockRef.current) return;
+    const index = activeIndexRef.current;
+    const project = projects[index];
+    const section = sectionRefs.current[index];
+    const rect = mainImageRect(section);
+    const el = section?.querySelector('[data-stack-index="0"]');
+    const imgSrc =
+      el instanceof HTMLImageElement
+        ? el.currentSrc || el.src
+        : mainImageSrc(project);
+
+    startBackTransition({
+      imgSrc,
+      hiSrc: imgSrc,
+      rect: rect ?? new DOMRect(),
+      slug: project?.slug ?? "",
+    });
+  }, [projects, startBackTransition]);
+
   const handleBack = useCallback(
     (event: React.MouseEvent<HTMLAnchorElement>) => {
       event.preventDefault();
-      const index = activeIndexRef.current;
-      const project = projects[index];
-      const section = sectionRefs.current[index];
-      const rect = mainImageRect(section);
-      const el = section?.querySelector('[data-stack-index="0"]');
-      const imgSrc =
-        el instanceof HTMLImageElement
-          ? el.currentSrc || el.src
-          : mainImageSrc(project);
-
-      startBackTransition({
-        imgSrc,
-        hiSrc: imgSrc,
-        rect: rect ?? new DOMRect(),
-        slug: project?.slug ?? "",
-      });
+      goHome();
     },
-    [projects, startBackTransition]
+    [goHome]
   );
 
   // Buttons animate in only once we're actually looking at the page: either on a
@@ -140,6 +145,38 @@ export const ProjectsViewer = ({ projects, initialSlug }: ProjectsViewerProps) =
     },
     [projects]
   );
+
+  // Keyboard: Escape closes the case study, arrows move prev/next.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (lockRef.current) return;
+
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+
+      if (e.key === "Escape") {
+        e.preventDefault();
+        goHome();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        goTo(activeIndexRef.current + 1);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        goTo(activeIndexRef.current - 1);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [goHome, goTo]);
 
   // Inter-project transition: next image covers fullscreen, active project is
   // swapped underneath, then the image clips open to reveal it.
@@ -391,7 +428,6 @@ export const ProjectsViewer = ({ projects, initialSlug }: ProjectsViewerProps) =
           slug={project.slug}
           index={index}
           isActive={index === activeIndex}
-          isLast={index === projects.length - 1}
           onMainImageLoad={(rect) => notifyProjectReady(project.slug, rect)}
           ref={(el) => {
             sectionRefs.current[index] = el;

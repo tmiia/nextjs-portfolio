@@ -6,19 +6,14 @@ import { WHEEL_THRESHOLD, OVERSCROLL_EVENT } from "../ProjectsViewer/constants";
 import styles from "./NextProjectIndicator.module.scss";
 
 interface NextProjectIndicatorProps {
-  isLast?: boolean;
   scrollRef: RefObject<HTMLElement | null>;
 }
 
 export const NextProjectIndicator = ({
-  isLast,
   scrollRef,
 }: NextProjectIndicatorProps) => {
   const ref = useRef<HTMLParagraphElement>(null);
-
-  const label = isLast
-    ? "Scroll to go back to the first project"
-    : "Scroll to see the next project";
+  const label = "Scroll to see the next project";
 
   useEffect(() => {
     const el = ref.current;

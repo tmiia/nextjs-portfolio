@@ -47,7 +47,6 @@ interface CaseStudyProps {
   slug: string;
   index: number;
   isActive?: boolean;
-  isLast?: boolean;
   onMainImageLoad?: (rect: DOMRect) => void;
 }
 
@@ -74,7 +73,7 @@ const getVideoUrl = (value?: StoryblokLink | string): string | undefined => {
 };
 
 export const CaseStudy = forwardRef<HTMLElement, CaseStudyProps>(
-  ({ blok, slug, index, isActive, isLast, onMainImageLoad }, ref) => {
+  ({ blok, slug, index, isActive, onMainImageLoad }, ref) => {
     const scrollRef = useRef<HTMLElement | null>(null);
 
     const setRefs = (el: HTMLElement | null) => {
@@ -160,7 +159,7 @@ export const CaseStudy = forwardRef<HTMLElement, CaseStudyProps>(
               </div>
             )}
 
-            <NextProjectIndicator isLast={isLast} scrollRef={scrollRef} />
+            <NextProjectIndicator scrollRef={scrollRef} />
           </div>
         </div>
       </section>
