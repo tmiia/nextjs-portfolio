@@ -131,7 +131,9 @@ export const Page = ({ blok }: PageProps) => {
 
   return (
     <main {...storyblokEditable(blok)}>
-      <Background isLoading={loading} />
+      {/* Deliberately not gated on `loading`: this is the LCP element, so it
+          paints immediately while the intro plays over it. */}
+      <Background />
       {blok.body?.map((nestedBlok) => (
         <StoryblokComponent blok={nestedBlok} key={nestedBlok._uid} isLoading={loading} skipIntro={skipIntro} />
       ))}

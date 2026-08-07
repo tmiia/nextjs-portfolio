@@ -9,22 +9,16 @@
 
   .colsContainer {
     flex: 1;
-    transition: all .5s ease-out;
 
+    // Painted on the very first frame: this is the largest element on the home
+    // page, so anything that delays it delays LCP.
     .grainyCol {
       border-radius: 0.5rem;
-      background-color: black;
-      backdrop-filter: blur(16px);
-      opacity: var(--grain);
-      transition: all .5s ease-out;
-    }
-
-    .withNoise {
-      background-image: url('/noises/noise-light.png');
       background-color: var(--grain-primary);
-      background-size: fill;
+      background-image: url('/noises/noise-light.png');
       background-repeat: repeat;
-      transition: all .5s ease-out;
+      opacity: var(--grain);
+      transition: opacity .5s ease-out, background-color .5s ease-out;
     }
 
     .lg {

@@ -1,37 +1,31 @@
 'use client'
 
-import React, { useRef, useMemo, useState, useEffect } from 'react';
+import React, { useRef, useMemo, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Mesh, ShaderMaterial, Color, Vector2 } from 'three';
+import { Mesh, ShaderMaterial, Color } from 'three';
 import { useTheme } from 'next-themes'
 
 import lavaFragmentShader from './Shader/Lavalamp/fragment.glsl';
 import lavaVertexShader from './Shader/Lavalamp/vertex.glsl';
 
-const lerpColor = (color1: Color, color2: Color, factor: number): Color => {
-  const result = new Color();
-  result.r = color1.r + (color2.r - color1.r) * factor;
-  result.g = color1.g + (color2.g - color1.g) * factor;
-  result.b = color1.b + (color2.b - color1.b) * factor;
-  return result;
-};
-
 interface BackgroundPlaneProps {
   position?: [number, number, number];
   rotation?: [number, number, number];
-  color1?: string;
-  color2?: string;
   width?: number;
   height?: number;
   widthSegments?: number;
   heightSegments?: number;
 }
 
+const DARK_PALETTE = ['#00FFBF', '#363643', '#0A1128', '#11214F', '#030818'];
+const LIGHT_PALETTE = ['#00FFBF', '#E3FBFF', '#F3F6FF', '#B4C5F6', '#EEF2FE'];
+
+// How fast the palette catches up with the active theme, per second.
+const THEME_LERP_RATE = 1.25;
+
 const BackgroundPlane: React.FC<BackgroundPlaneProps> = ({
   position = [0, 0, 0],
   rotation = [0, 0, 0],
-  color1 = '#fafaff',
-  color2 = '#363643',
   width = 2,
   height = 2,
   widthSegments = 150,
@@ -39,91 +33,44 @@ const BackgroundPlane: React.FC<BackgroundPlaneProps> = ({
 }) => {
   const meshRef = useRef<Mesh>(null);
   const viewport = useThree(state => state.viewport);
-  const { theme } = useTheme();
+  // `resolvedTheme` rather than `theme`: with enableSystem, `theme` is the
+  // string "system", which never matches and left the canvas on the light
+  // palette while the CSS rendered dark.
+  const { resolvedTheme } = useTheme();
 
-  const darkThemeColors = useMemo(() => [
-    new Color('#00FFBF'),
-    new Color('#363643'),
-    new Color('#0A1128'),
-    new Color('#11214F'),
-    new Color('#030818')
-  ], []);
+  const darkColors = useMemo(() => DARK_PALETTE.map((c) => new Color(c)), []);
+  const lightColors = useMemo(() => LIGHT_PALETTE.map((c) => new Color(c)), []);
 
-  const lightThemeColors = useMemo(() => [
-    new Color('#00FFBF'),
-    new Color('#E3FBFF'),
-    new Color('#F3F6FF'),
-    new Color('#B4C5F6'),
-    new Color('#EEF2FE')
-  ], []);
-
-  const color1Obj = useMemo(() => new Color(color1), [color1]);
-  const color2Obj = useMemo(() => new Color(color2), [color2]);
-
-  const [transitionFactor, setTransitionFactor] = useState(theme === 'dark' ? 0 : 1);
-
-  const targetColor = useMemo(() =>
-    theme === 'dark' ? darkThemeColors : lightThemeColors,
-    [theme, darkThemeColors, lightThemeColors]
+  // Built once. Keying it on the theme rebuilt the material and forced a shader
+  // recompile on every toggle, when only a uniform actually changes.
+  const shaderMaterial = useMemo(
+    () =>
+      new ShaderMaterial({
+        vertexShader: lavaVertexShader,
+        fragmentShader: lavaFragmentShader,
+        uniforms: {
+          uTime: { value: 0 },
+          uColor: { value: DARK_PALETTE.map((c) => new Color(c)) },
+        },
+      }),
+    []
   );
 
-  const shaderMaterial = useMemo(() => {
-    return new ShaderMaterial({
-      vertexShader: lavaVertexShader,
-      fragmentShader: lavaFragmentShader,
-      uniforms: {
-        uTime: { value: 0 },
-        uColor1: { value: color1Obj },
-        uColor2: { value: color2Obj },
-        uColor: { value: targetColor },
-        uResolution: {
-          value: new Vector2(window.innerWidth, window.innerHeight)
-        },
-        uThemeTransition: { value: theme === 'dark' ? 0 : 1 },
-      }
-    });
-  }, [color1Obj, color2Obj, targetColor, theme]);
+  useEffect(() => () => shaderMaterial.dispose(), [shaderMaterial]);
 
-  useEffect(() => {
-    const handleResize = () => {
-      if (shaderMaterial.uniforms) {
-        shaderMaterial.uniforms.uResolution.value.set(
-          window.innerWidth,
-          window.innerHeight
-        );
-      }
-    };
+  const targetRef = useRef(darkColors);
+  targetRef.current = resolvedTheme === 'light' ? lightColors : darkColors;
 
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [shaderMaterial.uniforms]);
+  useFrame((_, delta) => {
+    shaderMaterial.uniforms.uTime.value += delta;
 
-
-  useFrame((state, delta) => {
-    if (shaderMaterial.uniforms) {
-
-      shaderMaterial.uniforms.uTime.value += delta;
-
-      const targetFactor = theme === 'dark' ? 0 : 1;
-
-      if (Math.abs(transitionFactor - targetFactor) > 0.001) {
-        const transitionRate = delta * 1.25;
-
-        const newFactor = targetFactor > transitionFactor
-          ? Math.min(transitionFactor + transitionRate, targetFactor)
-          : Math.max(transitionFactor - transitionRate, targetFactor);
-
-        setTransitionFactor(newFactor);
-        shaderMaterial.uniforms.uThemeTransition.value = newFactor;
-
-        const interpolatedColor = lerpColor(
-          darkThemeColors[0],
-          lightThemeColors[0],
-          newFactor
-        );
-
-        shaderMaterial.uniforms.uColor2.value = interpolatedColor;
-      }
+    // Eased straight into the uniform. Driving this through React state meant a
+    // re-render on every single frame of a theme change.
+    const current = shaderMaterial.uniforms.uColor.value as Color[];
+    const target = targetRef.current;
+    const step = Math.min(delta * THEME_LERP_RATE, 1);
+    for (let i = 0; i < current.length; i++) {
+      current[i].lerp(target[i], step);
     }
   });
 

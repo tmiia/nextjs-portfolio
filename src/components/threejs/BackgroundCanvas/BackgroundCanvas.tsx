@@ -1,6 +1,6 @@
 'use client'
 
-import { OrbitControls, PerspectiveCamera } from "@react-three/drei"
+import { PerspectiveCamera } from "@react-three/drei"
 import { Canvas } from "@react-three/fiber"
 import React, { type FC } from 'react'
 
@@ -11,10 +11,12 @@ type Props = {}
 
 const BackgroundCanvas : FC<Props> = () => {
   return (
-    <Canvas gl={{alpha: false, antialias: false}} className={styles.canvas}>
+    <Canvas
+      gl={{ alpha: false, antialias: false, powerPreference: 'low-power' }}
+      dpr={[1, 1.5]}
+      className={styles.canvas}
+    >
       <PerspectiveCamera makeDefault={true} position={[0, 0, 5]} />
-      <ambientLight intensity={1} />
-      <OrbitControls />
       <BackgroundPlane />
     </Canvas>
   )

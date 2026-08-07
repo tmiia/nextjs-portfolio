@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { Link } from "../Link/Link";
+import { buildSrc } from "../CaseStudy/ImageStack";
 import { useProjectTransition } from "@/providers/TransitionProvider";
 
 export type ProjectLinkType = {
@@ -65,7 +66,7 @@ export const ProjectLink = ({ blok }: ProjectLinkProps) => {
       if (slug && (hasPreview || isMobile)) {
         // Same URL the destination loads, so it is cached by the time we arrive.
         const filename = blok.media?.filename;
-        const hiSrc = filename ? `${filename}/m/1600x0` : "";
+        const hiSrc = filename ? buildSrc(filename, 1600) : "";
         const imgSrc = imgRef.current?.currentSrc || imgRef.current?.src || hiSrc;
 
         startProjectTransition({
@@ -169,8 +170,10 @@ export const ProjectLink = ({ blok }: ProjectLinkProps) => {
       />
       {blok.media?.filename && (
         <img
-          src={`${blok.media.filename}/m/600x0`}
-          srcSet={`${blok.media.filename}/m/300x0 300w, ${blok.media.filename}/m/600x0 600w, ${blok.media.filename}/m/900x0 900w`}
+          src={buildSrc(blok.media.filename, 600)}
+          srcSet={[300, 600, 900]
+            .map((w) => `${buildSrc(blok.media.filename, w)} ${w}w`)
+            .join(", ")}
           sizes="300px"
           className={styles.image}
           ref={imgRef}

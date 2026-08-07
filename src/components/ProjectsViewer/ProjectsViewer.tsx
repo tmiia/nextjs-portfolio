@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { CaseStudy, type CaseStudyType } from "../CaseStudy/CaseStudy";
+import { buildSrc } from "../CaseStudy/ImageStack";
 import { ProjectCTA } from "../ProjectCTA/ProjectCTA";
 import { HomeButton } from "../HomeButton/HomeButton";
 import { useProjectTransition } from "@/providers/TransitionProvider";
@@ -28,7 +29,15 @@ const mainImageSrc = (project: ViewerProject) => {
   const filename =
     project.content?.videoPoster?.filename ||
     project.content?.medias?.[0]?.filename;
-  return filename ? `${filename}/m/1600x0` : "";
+  return filename ? buildSrc(filename, 1600) : "";
+};
+
+// Switching is always one step, so keeping the two adjacent projects loaded is
+// enough for the swap to feel instant without paying for the whole list.
+const isNear = (index: number, active: number, count: number) => {
+  if (count === 0) return false;
+  const distance = Math.abs(index - active);
+  return Math.min(distance, count - distance) <= 1;
 };
 
 // On-screen box of a project's main image, used to settle overlays onto it.
@@ -428,6 +437,7 @@ export const ProjectsViewer = ({ projects, initialSlug }: ProjectsViewerProps) =
           slug={project.slug}
           index={index}
           isActive={index === activeIndex}
+          isNear={isNear(index, activeIndex, projects.length)}
           onMainImageLoad={(rect) => notifyProjectReady(project.slug, rect)}
           ref={(el) => {
             sectionRefs.current[index] = el;

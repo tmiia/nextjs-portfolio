@@ -14,25 +14,36 @@ interface ImageStackProps {
   medias: CaseStudyMedia[];
   title: string;
   isActive?: boolean;
+  /**
+   * Active project or one of its immediate neighbours. Only these are worth
+   * fetching: the viewer keeps every project mounted, and hidden sections still
+   * cover the viewport, so the lazy-loading heuristic would download all of them.
+   */
+  isNear?: boolean;
   onMainLoad?: (rect: DOMRect) => void;
   videoUrl?: string;
   videoPoster?: string;
 }
 
 
-const DESKTOP_WIDTHS = [640, 1024, 1600, 2000, 2560, 3200];
+// Capped at 2560: above that the extra pixels are invisible even on a retina
+// laptop, and the files grow much faster than the perceived sharpness.
+const DESKTOP_WIDTHS = [640, 1024, 1440, 1920, 2560];
 const MOBILE_WIDTHS = [480, 640, 828, 1080, 1290];
 const MOBILE_RATIO = 3 / 4;
+const QUALITY = 80;
 
 const VIDEO_EXT = /\.(mp4|webm|mov|m4v|ogg|ogv)(\?.*)?$/i;
 
 const isVideo = (filename?: string) => !!filename && VIDEO_EXT.test(filename);
 
-const buildSrc = (filename: string, width = 1600, ratio?: number) => {
+// `format(webp)` is not optional: without it Storyblok returns the source PNG,
+// which is an order of magnitude heavier for the same pixels.
+export const buildSrc = (filename: string, width = 1600, ratio?: number) => {
   if (!filename) return "";
   const height = ratio ? Math.round(width / ratio) : 0;
   const crop = ratio ? "/smart" : "";
-  return `${filename}/m/${width}x${height}${crop}/filters:quality(90):format(webp)`;
+  return `${filename}/m/${width}x${height}${crop}/filters:quality(${QUALITY}):format(webp)`;
 };
 
 const buildSrcSet = (
@@ -48,14 +59,24 @@ export const ImageStack = ({
   medias,
   title,
   isActive,
+  isNear,
   onMainLoad,
   videoUrl,
   videoPoster,
 }: ImageStackProps) => {
+  // Rendered outside the projects viewer (e.g. straight from Storyblok) there is
+  // no active/near notion, so everything loads.
+  const active = isActive ?? true;
+  const near = isNear ?? active;
+
   // A video URL, when present, takes the base slot (index 0) of the stack.
   const items: CaseStudyMedia[] = videoUrl
     ? [{ filename: videoUrl }, ...medias]
     : medias;
+
+  // The stack behind the base media is only reachable by clicking the active
+  // project, so it never needs to exist anywhere else.
+  const rendered = active ? items : near ? items.slice(0, 1) : [];
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const imgRefs = useRef<(HTMLImageElement | HTMLVideoElement | null)[]>([]);
@@ -158,6 +179,15 @@ export const ImageStack = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActive]);
 
+  // Only the project on screen plays. Left to `autoPlay` alone every mounted
+  // project would stream its video at once.
+  useEffect(() => {
+    const media = imgRefs.current[0];
+    if (!(media instanceof HTMLVideoElement)) return;
+    if (active) media.play().catch(() => {});
+    else media.pause();
+  }, [active]);
+
   const revealNext = () => {
     const next = revealedRef.current;
 
@@ -205,7 +235,7 @@ export const ImageStack = ({
       onPointerMove={moveCursor}
       onClick={() => hasMultiple && revealNext()}
     >
-      {items.map((media, i) => {
+      {rendered.map((media, i) => {
         // Only the base media (index 0) can be a video; the rest stay images.
         if (i === 0 && isVideo(media.filename)) {
           return (
@@ -223,11 +253,11 @@ export const ImageStack = ({
                 opacity: 1,
                 backgroundColor: "var(--background-color)",
               }}
-              autoPlay
+              autoPlay={active}
               muted
               loop
               playsInline
-              preload="auto"
+              preload={active ? "auto" : "metadata"}
               draggable={false}
               onLoadedData={handleMainLoad}
             />
@@ -255,7 +285,8 @@ export const ImageStack = ({
               className={styles.image}
               data-stack-index={i}
               style={{ zIndex: items.length - i, opacity: i === 0 ? 1 : 0 }}
-              loading={i === 0 ? "eager" : "lazy"}
+              loading={active && i === 0 ? "eager" : "lazy"}
+              fetchPriority={active && i === 0 ? "high" : "auto"}
               draggable={false}
               onLoad={i === 0 ? handleMainLoad : undefined}
             />

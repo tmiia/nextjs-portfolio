@@ -47,6 +47,7 @@ interface CaseStudyProps {
   slug: string;
   index: number;
   isActive?: boolean;
+  isNear?: boolean;
   onMainImageLoad?: (rect: DOMRect) => void;
 }
 
@@ -73,7 +74,7 @@ const getVideoUrl = (value?: StoryblokLink | string): string | undefined => {
 };
 
 export const CaseStudy = forwardRef<HTMLElement, CaseStudyProps>(
-  ({ blok, slug, index, isActive, onMainImageLoad }, ref) => {
+  ({ blok, slug, index, isActive, isNear, onMainImageLoad }, ref) => {
     const scrollRef = useRef<HTMLElement | null>(null);
 
     const setRefs = (el: HTMLElement | null) => {
@@ -107,6 +108,7 @@ export const CaseStudy = forwardRef<HTMLElement, CaseStudyProps>(
             medias={blok.medias || []}
             title={blok.title || ""}
             isActive={isActive}
+            isNear={isNear}
             onMainLoad={onMainImageLoad}
             videoUrl={getVideoUrl(blok.videoUrl)}
             videoPoster={blok.videoPoster?.filename}
@@ -159,7 +161,9 @@ export const CaseStudy = forwardRef<HTMLElement, CaseStudyProps>(
               </div>
             )}
 
-            <NextProjectIndicator scrollRef={scrollRef} />
+            {/* Splits its label into per-character spans, so it is only worth
+                mounting for the project actually being scrolled. */}
+            {isActive !== false && <NextProjectIndicator scrollRef={scrollRef} />}
           </div>
         </div>
       </section>

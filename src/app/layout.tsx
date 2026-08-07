@@ -8,12 +8,12 @@ import ThemeSwitcher from "@/components/ThemeSwitcher/ThemeSwitcher";
 
 
 const Thunder = localFont({
-  src: '../../public/fonts/Thunder-VF.ttf',
+  src: '../../public/fonts/Thunder-VF.woff2',
   variable: '--font-thunder',
 })
 
 const Dirtyline = localFont({
-  src: '../../public/fonts/Dirtyline.ttf',
+  src: '../../public/fonts/Dirtyline.woff2',
   variable: '--font-dirtyline',
 })
 
@@ -73,7 +73,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body className={`${Thunder.variable} ${Dirtyline.variable}`}>
         <StoryblokProvider>
           <ThemeSwitcher />

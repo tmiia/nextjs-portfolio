@@ -37,9 +37,15 @@
   --project-btn-size: 2.75rem;
 
   // Fallbacks used before next-themes sets data-theme (defaults to dark).
+  // The grain values must be here too: `opacity: var(--grain)` resolves to 1
+  // when the variable is missing, which would flash opaque columns.
   --background-color: #0a0a0f;
   --color-text-primary: #f4f4f4;
   --color-text-secondary: #b8b8bd;
+  --grain-primary: #e8e8e847;
+  --grain-secondary: #c1c1c126;
+  --grain: 0.25;
+  --grain-max: 0.25;
 
   @media screen and (min-width: 780px) {
     --page-padding: 2rem;
