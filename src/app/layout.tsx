@@ -18,18 +18,18 @@ const Dirtyline = localFont({
 })
 
 export const metadata: Metadata = {
-  title: "Nehémia Telusma • Front End Developer",
-  description: "Nehémia Telusma, a Front End Developer based in Paris, looking for an apprenticeship.",
+  title: "Nehémia Telusma • Creative Technologist",
+  description: "Nehémia Telusma, a Creative Technologist based in Paris, looking for opportunities in Creative Technology & Interactive Experiences.",
   metadataBase: new URL('https://www.nehemiatelusma.com'),
-  keywords: ['Front End Developer', 'Web Development', 'React', 'NextJS', 'Paris', 'Developer Portfolio', 'Gobelins', 'Nehémia Telusma'],
+  keywords: ['Front End Developer', 'Web Development', 'React', 'NextJS', 'Paris', 'Developer Portfolio', 'Gobelins', 'Nehémia Telusma', 'Interactive Installation', 'Immersive Installation'],
   authors: [{ name: 'Nehémia Telusma' }],
   creator: 'Nehémia Telusma',
   publisher: 'Nehémia Telusma',
 
   openGraph: {
     type: 'website',
-    title: 'Nehémia Telusma • Front End Developer',
-    description: "Nehémia Telusma, a Front End Developer based in Paris, looking for an apprenticeship.",
+    title: 'Nehémia Telusma • Creative Technologist',
+    description: "Nehémia Telusma, a Creative Technologist based in Paris, looking for opportunities in Creative Technology & Interactive Experiences.",
     url: 'https://www.nehemiatelusma.com',
     siteName: 'Nehémia Telusma Portfolio',
     images: [
@@ -45,8 +45,8 @@ export const metadata: Metadata = {
 
   twitter: {
     card: 'summary_large_image',
-    title: 'Nehémia Telusma • Front End Developer',
-    description: 'Front End Developer based in Paris seeking apprenticeship opportunities',
+    title: 'Nehémia Telusma • Creative Technologist',
+    description: "Nehémia Telusma, a Creative Technologist based in Paris, looking for opportunities in Creative Technology & Interactive Experiences.",
     images: ['/seo/seo_miiadev_portfolio.png'],
   },
 
