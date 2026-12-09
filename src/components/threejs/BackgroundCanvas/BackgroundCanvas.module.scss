@@ -1,4 +1,11 @@
 .canvas {
   position: fixed !important;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100%;
+  // Fixed height on the large viewport instead of `inset: 0`: on mobile the
+  // address bar shows/hides when the scroll direction changes, which resized
+  // the canvas (WebGL buffer realloc + re-render) and made the page stutter.
+  height: 100vh !important;
+  height: 100lvh !important;
 }
