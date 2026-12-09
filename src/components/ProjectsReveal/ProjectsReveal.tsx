@@ -32,9 +32,10 @@ const VH_PER_UNIT = 110;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** Duration of one roll of the numbers, and of each step of a longer jump. */
-const DIGIT_MS = 900;
-const DIGIT_FAST_MS = 420;
+/** Roll of the big number: one step, extra per additional step, cap. */
+const ROLL_MS = 800;
+const ROLL_STEP_MS = 150;
+const ROLL_MAX_MS = 1400;
 
 const linkInfo = (item: ProjectLinkType) => {
   const rawUrl = item.link?.url || item.link?.cached_url || "";
@@ -85,37 +86,18 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
   const projects = listProjects(blok.slides);
   const count = projects.length;
   const [active, setActive] = useState(0);
-  // Displayed number: it walks one step at a time towards the focused
-  // project, so a jump from 1 to 4 rolls through 2 and 3. Steps are quicker
-  // while several remain.
-  const [number, setNumber] = useState<{
-    current: number;
-    prev: number | null;
-    duration: number;
-  }>({ current: 0, prev: null, duration: DIGIT_MS });
-  const lastStepRef = useRef(0);
-
+  // Big number: a strip of every digit slides inside a fixed window, so a
+  // jump of several projects is one continuous roll. Longer jumps get a bit
+  // more time.
+  const lastActiveRef = useRef(0);
+  const [rollMs, setRollMs] = useState(ROLL_MS);
   useEffect(() => {
-    if (number.current === active) return;
-    const busyFor =
-      number.prev === null
-        ? 0
-        : Math.max(0, lastStepRef.current + number.duration - performance.now());
-    const id = window.setTimeout(() => {
-      setNumber((n) => {
-        if (n.current === active) return n;
-        const dir = active > n.current ? 1 : -1;
-        const remaining = Math.abs(active - n.current);
-        lastStepRef.current = performance.now();
-        return {
-          current: n.current + dir,
-          prev: n.current,
-          duration: remaining > 1 ? DIGIT_FAST_MS : DIGIT_MS,
-        };
-      });
-    }, busyFor);
-    return () => window.clearTimeout(id);
-  }, [active, number]);
+    const distance = Math.abs(active - lastActiveRef.current);
+    lastActiveRef.current = active;
+    if (distance > 0) {
+      setRollMs(Math.min(ROLL_MAX_MS, ROLL_MS + (distance - 1) * ROLL_STEP_MS));
+    }
+  }, [active]);
 
   // Category cross-fades only when its text changes: two projects in the
   // same category keep it still.
@@ -296,34 +278,21 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
             {/* Follows the focused project. The window is fixed and sized
                 to the glyph; on each change the digits roll through it
                 (up when scrolling down, down when scrolling back). */}
-            <span
-              className={styles.bigNumber}
-              aria-hidden="true"
-              style={
-                { "--digit-duration": `${number.duration}ms` } as React.CSSProperties
-              }
-            >
-              {number.prev !== null && (
-                <span
-                  className={`${styles.digit} ${styles.digitOut} ${
-                    number.current < number.prev ? styles.reverse : ""
-                  }`}
-                  key={`out-${number.prev}-${number.current}`}
-                >
-                  {number.prev + 1}
-                </span>
-              )}
+            <span className={styles.bigNumber} aria-hidden="true">
               <span
-                className={`${styles.digit} ${
-                  number.prev !== null ? styles.digitIn : ""
-                } ${
-                  number.prev !== null && number.current < number.prev
-                    ? styles.reverse
-                    : ""
-                }`}
-                key={`in-${number.current}`}
+                className={styles.digitStrip}
+                style={
+                  {
+                    "--index": active,
+                    "--roll-duration": `${rollMs}ms`,
+                  } as React.CSSProperties
+                }
               >
-                {number.current + 1}
+                {projects.map((_, i) => (
+                  <span className={styles.digit} key={i}>
+                    {i + 1}
+                  </span>
+                ))}
               </span>
             </span>
 

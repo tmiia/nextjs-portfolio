@@ -72,13 +72,24 @@ $window-h: 0.8em;
   }
 }
 
-.digit {
+// Every digit stacked, one window height apart; the strip slides so the
+// focused one sits in the window.
+.digitStrip {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  text-align: center;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--index, 0) * -#{$window-h}));
+  transition: transform var(--roll-duration, 0.8s) cubic-bezier(0.33, 1, 0.68, 1);
   will-change: transform;
+}
+
+.digit {
+  display: block;
+  height: $window-h;
+  text-align: center;
 }
 
 .heading {
@@ -200,46 +211,6 @@ $window-h: 0.8em;
     bottom: 8vh;
     font-size: 1.35rem;
   }
-}
-
-// Number change: the old digit leaves the window while the new one enters,
-// a full window height apart so they never overlap.
-$digit-ease: cubic-bezier(0.65, 0, 0.35, 1);
-
-.digitIn {
-  animation: digitInUp var(--digit-duration, 0.9s) $digit-ease both;
-
-  &.reverse {
-    animation-name: digitInDown;
-  }
-}
-
-.digitOut {
-  animation: digitOutUp var(--digit-duration, 0.9s) $digit-ease both;
-
-  &.reverse {
-    animation-name: digitOutDown;
-  }
-}
-
-@keyframes digitInUp {
-  from { transform: translateY($window-h); }
-  to { transform: translateY(0); }
-}
-
-@keyframes digitOutUp {
-  from { transform: translateY(0); }
-  to { transform: translateY(-$window-h); }
-}
-
-@keyframes digitInDown {
-  from { transform: translateY(-$window-h); }
-  to { transform: translateY(0); }
-}
-
-@keyframes digitOutDown {
-  from { transform: translateY(0); }
-  to { transform: translateY($window-h); }
 }
 
 @keyframes infoIn {
