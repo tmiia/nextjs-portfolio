@@ -57,6 +57,7 @@ $thumb-ratio: 1.56; // 117 / 75
   color: rgba(255, 255, 255, 0.05);
   pointer-events: none;
   user-select: none;
+  animation: numberIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 
   @media screen and (min-width: 780px) {
     font-size: 34vh;
@@ -169,6 +170,17 @@ $thumb-ratio: 1.56; // 117 / 75
   @media screen and (min-width: 780px) {
     bottom: 8vh;
     font-size: 1.35rem;
+  }
+}
+
+@keyframes numberIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -42%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%);
   }
 }
 

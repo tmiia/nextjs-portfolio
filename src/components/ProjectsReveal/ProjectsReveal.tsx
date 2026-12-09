@@ -213,8 +213,14 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
       <div className={styles.stage}>
         <div ref={cardRef} className={styles.card}>
           <div ref={contentRef} className={styles.content}>
-            <span className={styles.bigNumber} aria-hidden="true">
-              {count}
+            {/* Follows the focused project; keyed so each change replays
+                the entrance animation. */}
+            <span
+              className={styles.bigNumber}
+              aria-hidden="true"
+              key={`number-${active}`}
+            >
+              {active + 1}
             </span>
 
             <h2 className={styles.heading}>
