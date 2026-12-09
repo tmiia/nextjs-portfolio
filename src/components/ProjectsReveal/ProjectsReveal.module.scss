@@ -96,7 +96,7 @@ $number-nudge: 0.1em;
 
   .selected {
     margin-top: 0.4rem;
-    font-size: 1.9rem;
+    font-size: 1.3rem;
     letter-spacing: 2px;
   }
 
@@ -106,7 +106,7 @@ $number-nudge: 0.1em;
     }
 
     .selected {
-      font-size: 3.1rem;
+      font-size: 2rem;
     }
   }
 }
@@ -189,38 +189,57 @@ $number-nudge: 0.1em;
   }
 }
 
-// Number change: the old value rolls up and out while the new one rises
-// from below, both wiped with a clip-path.
+// Number change: the old value leaves while the new one comes in, both
+// wiped with a clip-path sized to the glyph (Dirtyline digits sit between
+// 0.05em and 0.75em of their 1em line box). Scrolling down, numbers move up;
+// scrolling back (.reverse), they move down.
 $number-ease: cubic-bezier(0.65, 0, 0.35, 1);
+$glyph-top: 0.04em;
+$glyph-bottom: 0.24em; // space under the glyph in the line box
+$glyph-shown: inset($glyph-top 0 $glyph-bottom 0);
+$glyph-hidden-top: inset($glyph-top 0 0.76em 0);
+$glyph-hidden-bottom: inset(0.76em 0 $glyph-bottom 0);
+$number-shift: 0.25em;
+
+@mixin number-frame($clip, $shift) {
+  clip-path: $clip;
+  transform: translate(-50%, calc(-50% + #{$number-nudge} + #{$shift}));
+}
 
 .numberIn {
-  animation: numberIn 0.9s $number-ease both;
+  animation: numberInUp 0.9s $number-ease both;
+
+  &.reverse {
+    animation-name: numberInDown;
+  }
 }
 
 .numberOut {
-  animation: numberOut 0.9s $number-ease both;
-}
+  animation: numberOutUp 0.9s $number-ease both;
 
-@keyframes numberIn {
-  from {
-    clip-path: inset(100% 0% 0% 0%);
-    transform: translate(-50%, calc(-50% + #{$number-nudge} + 0.25em));
-  }
-  to {
-    clip-path: inset(0% 0% 0% 0%);
-    transform: translate(-50%, calc(-50% + #{$number-nudge}));
+  &.reverse {
+    animation-name: numberOutDown;
   }
 }
 
-@keyframes numberOut {
-  from {
-    clip-path: inset(0% 0% 0% 0%);
-    transform: translate(-50%, calc(-50% + #{$number-nudge}));
-  }
-  to {
-    clip-path: inset(0% 0% 100% 0%);
-    transform: translate(-50%, calc(-50% + #{$number-nudge} - 0.25em));
-  }
+@keyframes numberInUp {
+  from { @include number-frame($glyph-hidden-bottom, $number-shift); }
+  to { @include number-frame($glyph-shown, 0em); }
+}
+
+@keyframes numberOutUp {
+  from { @include number-frame($glyph-shown, 0em); }
+  to { @include number-frame($glyph-hidden-top, -$number-shift); }
+}
+
+@keyframes numberInDown {
+  from { @include number-frame($glyph-hidden-top, -$number-shift); }
+  to { @include number-frame($glyph-shown, 0em); }
+}
+
+@keyframes numberOutDown {
+  from { @include number-frame($glyph-shown, 0em); }
+  to { @include number-frame($glyph-hidden-bottom, $number-shift); }
 }
 
 @keyframes infoIn {

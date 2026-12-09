@@ -79,9 +79,10 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
   const projects = listProjects(blok.slides);
   const count = projects.length;
   const [active, setActive] = useState(0);
-  const [number, setNumber] = useState<{ current: number; prev: number | null }>(
-    { current: 0, prev: null }
-  );
+  const [number, setNumber] = useState<{
+    current: number;
+    prev: number | null;
+  }>({ current: 0, prev: null });
 
   useEffect(() => {
     setNumber((n) =>
@@ -108,6 +109,20 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
     };
 
     const ctx = gsap.context(() => {
+      // Each item of the column is revealed from bottom to top, the bottom
+      // one first.
+      const entrance = gsap.timeline({ paused: true }).fromTo(
+        itemRefs.current.filter(Boolean),
+        { clipPath: "inset(100% 0% 0% 0%)" },
+        {
+          clipPath: "inset(0% 0% 0% 0%)",
+          duration: 1.1,
+          ease: "power3.inOut",
+          stagger: { each: 0.12, from: "end" },
+        }
+      );
+      let entranceShown = false;
+
       const tl = gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {
@@ -132,6 +147,16 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
           },
         },
         onUpdate: () => {
+          // Entrance of the project column, on a clock rather than on the
+          // scroll so a fast scroll still shows it; reversed when scrolling
+          // back above the open card.
+          const show = tl.time() >= OPEN * 0.85;
+          if (show !== entranceShown) {
+            entranceShown = show;
+            if (show) entrance.play();
+            else entrance.reverse();
+          }
+
           const t = tl.time() - introEnd;
           const index =
             t <= 0 ? 0 : Math.min(count - 1, Math.round(t / STEP));
@@ -152,19 +177,6 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
           content,
           { autoAlpha: 0 },
           { autoAlpha: 1, duration: FADE, ease: "power2.out" }
-        )
-        // Entrance of the project column: each item is revealed from bottom
-        // to top, the bottom one first.
-        .fromTo(
-          itemRefs.current.filter(Boolean),
-          { clipPath: "inset(100% 0% 0% 0%)" },
-          {
-            clipPath: "inset(0% 0% 0% 0%)",
-            duration: FADE,
-            ease: "power2.out",
-            stagger: { each: FADE / 6, from: "end" },
-          },
-          "<"
         )
         .to({}, { duration: Math.max(0, count - 1) * STEP + HOLD });
     }, wrapper);
@@ -226,7 +238,9 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
                 value rolls out while the new one rolls in. */}
             {number.prev !== null && (
               <span
-                className={`${styles.bigNumber} ${styles.numberOut}`}
+                className={`${styles.bigNumber} ${styles.numberOut} ${
+                  number.current < number.prev ? styles.reverse : ""
+                }`}
                 aria-hidden="true"
                 key={`out-${number.prev}-${number.current}`}
               >
@@ -236,6 +250,10 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
             <span
               className={`${styles.bigNumber} ${
                 number.prev !== null ? styles.numberIn : ""
+              } ${
+                number.prev !== null && number.current < number.prev
+                  ? styles.reverse
+                  : ""
               }`}
               aria-hidden="true"
               key={`in-${number.current}`}
