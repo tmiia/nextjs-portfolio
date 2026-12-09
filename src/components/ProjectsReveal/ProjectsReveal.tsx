@@ -1,6 +1,7 @@
 "use client";
 import { storyblokEditable } from "@storyblok/react";
 import { useEffect, useRef, useState } from "react";
+import type React from "react";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -59,20 +60,21 @@ export interface ProjectsRevealProps {
  * 2. The layout fades in: project info top left, "(WORK) SELECTED /n." in the
  *    middle over a large Dirtyline number, thumbnails on the right edge and
  *    the focused project's big image bottom right.
- * 3. Scrolling on moves the focus from one project to the next; each new big
- *    image is revealed with a clip-path from bottom to top.
+ * 3. The project column on the right holds every project within the viewport
+ *    height; it enters with a bottom-to-top clip-path. Scrolling on moves the
+ *    focus down the column, and the focused item grows into the big framed
+ *    image.
  */
 export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
   const router = useRouter();
-  const { startProjectTransition, backTransition } = useProjectTransition();
+  const { startProjectTransition } = useProjectTransition();
 
   const wrapperRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const previewRefs = useRef<(HTMLImageElement | null)[]>([]);
+  const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const imageRefs = useRef<(HTMLImageElement | null)[]>([]);
   const stepScrollRef = useRef<number[]>([]);
-  const shownRef = useRef(0);
-  const instantRef = useRef(!!backTransition);
 
   const projects = listProjects(blok.slides);
   const count = projects.length;
@@ -142,6 +144,19 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
           { autoAlpha: 0 },
           { autoAlpha: 1, duration: FADE, ease: "power2.out" }
         )
+        // Entrance of the project column: each item is revealed from bottom
+        // to top, the bottom one first.
+        .fromTo(
+          itemRefs.current.filter(Boolean),
+          { clipPath: "inset(100% 0% 0% 0%)" },
+          {
+            clipPath: "inset(0% 0% 0% 0%)",
+            duration: FADE,
+            ease: "power2.out",
+            stagger: { each: FADE / 6, from: "end" },
+          },
+          "<"
+        )
         .to({}, { duration: Math.max(0, count - 1) * STEP + HOLD });
     }, wrapper);
 
@@ -149,54 +164,6 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
     // `projects` is derived from the blok; its length is what matters here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoading, count, introEnd, total]);
-
-  // Coming back from a case study, the page jumps straight to the project:
-  // show its image at once instead of replaying every reveal on the way.
-  useEffect(() => {
-    if (!backTransition) return;
-    instantRef.current = true;
-    const id = window.setTimeout(() => {
-      instantRef.current = false;
-    }, 1500);
-    return () => window.clearTimeout(id);
-  }, [backTransition]);
-
-  // Big image of the focused project: revealed from bottom to top, above the
-  // previous one, which stays visible underneath until it is covered.
-  useEffect(() => {
-    const prev = shownRef.current;
-    const next = previewRefs.current[active];
-    shownRef.current = active;
-    if (!next) return;
-
-    previewRefs.current.forEach((img, i) => {
-      if (!img || i === active || i === prev) return;
-      gsap.set(img, { clipPath: "inset(100% 0% 0% 0%)", zIndex: 0 });
-    });
-
-    if (instantRef.current || prev === active) {
-      gsap.set(next, { clipPath: "inset(0% 0% 0% 0%)", zIndex: 2 });
-      return;
-    }
-
-    const prevImg = previewRefs.current[prev];
-    if (prevImg) gsap.set(prevImg, { zIndex: 1 });
-    gsap.killTweensOf(next);
-    gsap.fromTo(
-      next,
-      { clipPath: "inset(100% 0% 0% 0%)", zIndex: 2 },
-      {
-        clipPath: "inset(0% 0% 0% 0%)",
-        duration: 0.9,
-        ease: "power3.inOut",
-        onComplete: () => {
-          if (prevImg && shownRef.current !== prev) {
-            gsap.set(prevImg, { clipPath: "inset(100% 0% 0% 0%)", zIndex: 0 });
-          }
-        },
-      }
-    );
-  }, [active]);
 
   const goTo = (index: number) => {
     const y = stepScrollRef.current[index];
@@ -210,7 +177,7 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
     if (!rawUrl || isExternal) return;
     event?.preventDefault();
 
-    const img = previewRefs.current[index];
+    const img = imageRefs.current[index];
     const filename = item.media?.filename;
     if (slug && img && filename) {
       const hero = heroSource(filename, window.matchMedia(MOBILE_MEDIA).matches);
@@ -279,67 +246,59 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
               </span>
             )}
 
-            <ul className={styles.thumbs}>
-              {projects.map(({ item }, i) => (
-                <li key={item._uid || i}>
-                  <button
-                    type="button"
-                    className={`${styles.thumb} ${
-                      i === active ? styles.thumbActive : ""
-                    }`}
-                    onClick={() => goTo(i)}
-                    aria-label={`${pad(i + 1)} ${item.label}`}
-                    aria-current={i === active ? "true" : undefined}
-                  >
-                    {item.media?.filename && (
-                      <img
-                        src={buildSrc(item.media.filename, 300)}
-                        srcSet={[200, 300, 450]
-                          .map((w) => `${buildSrc(item.media.filename, w)} ${w}w`)
-                          .join(", ")}
-                        sizes="(min-width: 780px) 11vw, 22vw"
-                        alt=""
-                        loading="lazy"
-                      />
-                    )}
-                  </button>
-                </li>
-              ))}
-            </ul>
-
-            <button
-              type="button"
-              className={styles.preview}
-              onClick={() => open(active)}
-              aria-label={current ? `Voir ${current.item.label}` : undefined}
+            {/* Every project fits in the viewport height; the focused one
+                grows into the big framed image. */}
+            <ul
+              className={styles.column}
+              style={{ "--n": count } as React.CSSProperties}
             >
-              <span className={styles.previewInner}>
-                {projects.map(({ item }, i) => {
-                  const { slug } = linkInfo(item);
-                  return item.media?.filename ? (
-                    <img
-                      key={item._uid || i}
-                      ref={(el) => {
-                        previewRefs.current[i] = el;
-                      }}
-                      data-project-slug={slug}
-                      className={styles.previewImage}
-                      src={buildSrc(item.media.filename, 900)}
-                      srcSet={[600, 900, 1300]
-                        .map((w) => `${buildSrc(item.media.filename, w)} ${w}w`)
-                        .join(", ")}
-                      sizes="(min-width: 780px) 25vw, 50vw"
-                      alt={item.media.alt || ""}
-                      loading="lazy"
-                      style={{
-                        clipPath:
-                          i === 0 ? "inset(0% 0% 0% 0%)" : "inset(100% 0% 0% 0%)",
-                      }}
-                    />
-                  ) : null;
-                })}
-              </span>
-            </button>
+              {projects.map(({ item }, i) => {
+                const { slug } = linkInfo(item);
+                const isActive = i === active;
+                return (
+                  <li
+                    key={item._uid || i}
+                    ref={(el) => {
+                      itemRefs.current[i] = el;
+                    }}
+                    className={`${styles.item} ${isActive ? styles.itemActive : ""}`}
+                  >
+                    <button
+                      type="button"
+                      className={styles.itemButton}
+                      onClick={() => (isActive ? open(i) : goTo(i))}
+                      aria-label={
+                        isActive
+                          ? `Voir ${item.label}`
+                          : `${pad(i + 1)} ${item.label}`
+                      }
+                      aria-current={isActive ? "true" : undefined}
+                    >
+                      <span className={styles.itemFrame}>
+                        {item.media?.filename && (
+                          <img
+                            ref={(el) => {
+                              imageRefs.current[i] = el;
+                            }}
+                            data-project-slug={slug}
+                            src={buildSrc(item.media.filename, 900)}
+                            srcSet={[300, 600, 900, 1300]
+                              .map(
+                                (w) =>
+                                  `${buildSrc(item.media.filename, w)} ${w}w`
+                              )
+                              .join(", ")}
+                            sizes="(min-width: 780px) 35vw, 62vw"
+                            alt={item.media.alt || ""}
+                            loading="lazy"
+                          />
+                        )}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         </div>
       </div>

@@ -33,13 +33,8 @@
 
 // Sizes follow the mockup (1080 × 700 frame) in viewport units so the
 // composition holds on any screen.
-$preview-w: 31vw;
-$preview-ratio: 1.5628; // 336 / 215
-$thumb-w: 10.8vw;
+$focus-ratio: 1.5628; // 336 / 215
 $thumb-ratio: 1.56; // 117 / 75
-
-$preview-w-m: 62vw;
-$thumb-w-m: 21vw;
 
 .content {
   position: absolute;
@@ -188,37 +183,73 @@ $thumb-w-m: 21vw;
   }
 }
 
-// Thumbnails, stacked on the right edge and sitting on top of the preview.
-.thumbs {
+// Project column, flush with the right edge and the bottom. Heights are
+// sized so the whole column always fits in the viewport, whatever the
+// number of projects (--n, set inline).
+.column {
+  // Mobile: sized from the width, the screen is narrow.
+  --focus-h: calc(62vw / #{$focus-ratio});
+  --thumb-h: min(
+    calc(21vw / #{$thumb-ratio}),
+    calc((70vh - var(--focus-h)) / max(1, var(--n) - 1))
+  );
+
   position: absolute;
   right: 0;
-  bottom: calc(#{$preview-w-m} / #{$preview-ratio});
+  bottom: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
 
   @media screen and (min-width: 780px) {
-    bottom: calc(#{$preview-w} / #{$preview-ratio});
+    // Desktop: proportions of the mockup (1080 × 700 frame).
+    --focus-h: 31vh;
+    --thumb-h: min(
+      10.7vh,
+      calc((88vh - var(--focus-h)) / max(1, var(--n) - 1))
+    );
   }
 }
 
-.thumb {
+$ease: cubic-bezier(0.65, 0, 0.35, 1);
+
+.item {
+  height: var(--thumb-h);
+  width: calc(var(--thumb-h) * #{$thumb-ratio});
+  transition:
+    width 0.8s $ease,
+    height 0.8s $ease;
+}
+
+.itemActive {
+  height: var(--focus-h);
+  width: calc(var(--focus-h) * #{$focus-ratio});
+}
+
+.itemButton {
   display: block;
-  width: $thumb-w-m;
-  aspect-ratio: $thumb-ratio;
+  width: 100%;
+  height: 100%;
   padding: 0;
   border: 0;
-  background-color: #2a2a30;
+  background-color: #dcdcdc;
   cursor: pointer;
+  position: relative;
   overflow: hidden;
-  opacity: 0.45;
-  transform: translateX(0);
-  transition:
-    opacity 0.4s ease,
-    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
 
-  @media screen and (min-width: 780px) {
-    width: $thumb-w;
+// The image fills small items; in the focused one it sits inside a light
+// frame, as in the mockup.
+.itemFrame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background-color: #2a2a30;
+  transition: inset 0.8s $ease;
+
+  .itemActive & {
+    inset: 15.5% 11.3%;
   }
 
   img {
@@ -226,56 +257,13 @@ $thumb-w-m: 21vw;
     width: 100%;
     height: 100%;
     object-fit: cover;
+    opacity: 0.55;
+    transition: opacity 0.5s ease;
   }
 
-  &:hover,
-  &:focus-visible {
-    opacity: 0.8;
-  }
-}
-
-.thumbActive {
-  opacity: 1;
-  transform: translateX(-0.75rem);
-
-  &:hover,
-  &:focus-visible {
+  .itemButton:hover & img,
+  .itemButton:focus-visible & img,
+  .itemActive & img {
     opacity: 1;
   }
-}
-
-// Big image of the focused project, in a light frame flush with the corner.
-.preview {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: $preview-w-m;
-  aspect-ratio: $preview-ratio;
-  padding: 0;
-  border: 0;
-  background-color: #dcdcdc;
-  cursor: pointer;
-
-  @media screen and (min-width: 780px) {
-    width: $preview-w;
-  }
-}
-
-.previewInner {
-  position: absolute;
-  top: 15.5%;
-  bottom: 15.5%;
-  left: 11.3%;
-  right: 11.3%;
-  overflow: hidden;
-  background-color: #c8c8c8;
-}
-
-.previewImage {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  will-change: clip-path;
 }
