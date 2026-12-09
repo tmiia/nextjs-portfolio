@@ -52,7 +52,7 @@ $thumb-ratio: 1.56; // 117 / 75
   transform: translate(-50%, -50%);
   font-family: var(--font-dirtyline);
   font-weight: 500;
-  font-size: 22vh;
+  font-size: 55vh;
   line-height: 1;
   color: rgba(255, 255, 255, 0.05);
   pointer-events: none;
@@ -60,7 +60,7 @@ $thumb-ratio: 1.56; // 117 / 75
   animation: numberIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 
   @media screen and (min-width: 780px) {
-    font-size: 34vh;
+    font-size: 85vh;
   }
 }
 
@@ -77,9 +77,12 @@ $thumb-ratio: 1.56; // 117 / 75
   white-space: nowrap;
   text-align: center;
 
+  // Thunder in its heavy weight, like the site's titles.
   .work {
-    font-size: 2.75rem;
-    letter-spacing: 1px;
+    font-family: var(--font-thunder);
+    font-weight: 600;
+    font-size: 3.25rem;
+    letter-spacing: 0;
   }
 
   .selected {
@@ -90,7 +93,7 @@ $thumb-ratio: 1.56; // 117 / 75
 
   @media screen and (min-width: 780px) {
     .work {
-      font-size: 4.5rem;
+      font-size: 6rem;
     }
 
     .selected {
