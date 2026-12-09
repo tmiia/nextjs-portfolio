@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
+import { setLenis } from "@/lib/lenis";
 import { useProjectTransition } from "@/providers/TransitionProvider";
 import { projectScrollY } from "../ProjectsReveal/ProjectsReveal";
 
@@ -33,6 +34,7 @@ export const Page = ({ blok }: PageProps) => {
       touchMultiplier: 1.5,
     });
     lenisRef.current = lenis;
+    setLenis(lenis);
 
     lenis.on("scroll", ScrollTrigger.update);
 
@@ -46,6 +48,7 @@ export const Page = ({ blok }: PageProps) => {
       gsap.ticker.remove(update);
       lenis.destroy();
       lenisRef.current = null;
+      setLenis(null);
     };
   }, []);
 

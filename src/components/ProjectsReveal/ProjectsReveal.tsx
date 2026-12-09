@@ -9,6 +9,7 @@ import styles from "./ProjectsReveal.module.scss";
 import type { ProjectLinkType } from "../ProjectLink/ProjectLink";
 import { buildSrc, heroSource, MOBILE_MEDIA } from "../CaseStudy/ImageStack";
 import { useProjectTransition } from "@/providers/TransitionProvider";
+import { getLenis } from "@/lib/lenis";
 import { listProjects, type ProjectCategory } from "./projects";
 import { ProjectTitle } from "./ProjectTitle";
 
@@ -236,7 +237,18 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
   const goTo = (index: number) => {
     const y = stepScrollRef.current[index];
     if (y === undefined) return;
-    window.scrollTo({ top: y + 1, behavior: "smooth" });
+    const lenis = getLenis();
+    if (lenis) {
+      // Longer jumps get a little more time so the column and the number
+      // can follow.
+      const steps = Math.abs(index - active);
+      lenis.scrollTo(y + 1, {
+        duration: Math.min(2.4, 0.9 + 0.35 * steps),
+        easing: (t) => 1 - Math.pow(1 - t, 3),
+      });
+    } else {
+      window.scrollTo({ top: y + 1, behavior: "smooth" });
+    }
   };
 
   const open = (index: number, event?: React.MouseEvent) => {
