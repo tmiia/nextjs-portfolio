@@ -30,24 +30,9 @@
   background-color: #050505;
   color: var(--text-color);
   // Closed state before JS runs, so the card never flashes full screen.
-  clip-path: inset(calc(50% - 125px) calc(50% - 75px) round 16px);
+  clip-path: inset(calc(50% - 125px) calc(50% - 75px) round 32px);
   will-change: clip-path;
   pointer-events: auto;
-}
-
-// 1px rim drawn behind the card (same shape, 1px larger). On the dark theme
-// the page is almost black too, so the rim is what keeps the small card
-// readable. A box-shadow or border would be cut off by the clip-path.
-.outline {
-  position: absolute;
-  inset: 0;
-  background-color: rgba(255, 255, 255, 0.22);
-  clip-path: inset(calc(50% - 126px) calc(50% - 76px) round 17px);
-  will-change: clip-path;
-
-  :global([data-theme="light"]) & {
-    background-color: transparent;
-  }
 }
 
 .content {

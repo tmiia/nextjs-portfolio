@@ -12,7 +12,7 @@ gsap.registerPlugin(ScrollTrigger);
 /** Size of the closed card, in px (desktop and mobile alike). */
 const CARD_WIDTH = 150;
 const CARD_HEIGHT = 250;
-const CARD_RADIUS = 16;
+const CARD_RADIUS = 32;
 
 export interface ProjectsRevealProps {
   blok: {
@@ -34,7 +34,6 @@ export interface ProjectsRevealProps {
 export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
-  const outlineRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
   const projects = flattenProjects(blok.slides);
@@ -43,15 +42,13 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
     if (isLoading) return;
     const wrapper = wrapperRef.current;
     const card = cardRef.current;
-    const outline = outlineRef.current;
     const content = contentRef.current;
-    if (!wrapper || !card || !outline || !content) return;
+    if (!wrapper || !card || !content) return;
 
-    // `grow` widens the shape by that many px on each side (for the outline).
-    const closedClip = (grow = 0) => () => {
-      const x = Math.max(0, (window.innerWidth - CARD_WIDTH) / 2 - grow);
-      const y = Math.max(0, (window.innerHeight - CARD_HEIGHT) / 2 - grow);
-      return `inset(${y}px ${x}px ${y}px ${x}px round ${CARD_RADIUS + grow}px)`;
+    const closedClip = () => {
+      const x = Math.max(0, (window.innerWidth - CARD_WIDTH) / 2);
+      const y = Math.max(0, (window.innerHeight - CARD_HEIGHT) / 2);
+      return `inset(${y}px ${x}px ${y}px ${x}px round ${CARD_RADIUS}px)`;
     };
     const openClip = "inset(0px 0px 0px 0px round 0px)";
 
@@ -69,15 +66,9 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
 
       tl.fromTo(
         card,
-        { clipPath: closedClip() },
+        { clipPath: closedClip },
         { clipPath: openClip, duration: 1, ease: "power2.inOut" }
       )
-        .fromTo(
-          outline,
-          { clipPath: closedClip(1), autoAlpha: 1 },
-          { clipPath: openClip, autoAlpha: 0, duration: 1, ease: "power2.inOut" },
-          0
-        )
         .fromTo(
           content,
           { autoAlpha: 0, y: 40 },
@@ -101,7 +92,6 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
       id="projects"
     >
       <div className={styles.stage}>
-        <div ref={outlineRef} className={styles.outline} aria-hidden="true" />
         <div ref={cardRef} className={styles.card}>
           <div ref={contentRef} className={styles.content}>
             <header className={styles.header}>
