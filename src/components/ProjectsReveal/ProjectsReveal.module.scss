@@ -2,14 +2,10 @@
 // over which the card opens. Its top edge rides up from the bottom of the
 // screen while the text is still pinned, which is what makes the card
 // "slide over" the end of the text before it starts growing.
+// Height is set inline from the number of projects.
 .wrapper {
   position: relative;
   z-index: 2;
-  height: 260vh;
-
-  @media screen and (min-width: 780px) {
-    height: 280vh;
-  }
 }
 
 .stage {
@@ -27,7 +23,7 @@
 
   position: absolute;
   inset: 0;
-  background-color: #050505;
+  background-color: #131317;
   color: var(--text-color);
   // Closed state before JS runs, so the card never flashes full screen.
   clip-path: inset(calc(50% - 125px) calc(50% - 75px) round 32px);
@@ -35,75 +31,251 @@
   pointer-events: auto;
 }
 
+// Sizes follow the mockup (1080 × 700 frame) in viewport units so the
+// composition holds on any screen.
+$preview-w: 31vw;
+$preview-ratio: 1.5628; // 336 / 215
+$thumb-w: 10.8vw;
+$thumb-ratio: 1.56; // 117 / 75
+
+$preview-w-m: 62vw;
+$thumb-w-m: 21vw;
+
 .content {
   position: absolute;
   inset: 0;
+  font-family: var(--font-thunder);
+  color: #f4f4f4;
+  visibility: hidden;
+  text-transform: uppercase;
+}
+
+.bigNumber {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-dirtyline);
+  font-weight: 500;
+  font-size: 22vh;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.05);
+  pointer-events: none;
+  user-select: none;
+
+  @media screen and (min-width: 780px) {
+    font-size: 34vh;
+  }
+}
+
+.heading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   display: flex;
   flex-direction: column;
-  padding: calc(var(--page-padding) + 1.5rem) var(--page-padding);
-  font-family: var(--font-thunder);
-  visibility: hidden;
-}
-
-.header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: 2.5rem;
-
-  @media screen and (min-width: 780px) {
-    margin-bottom: 4rem;
-  }
-}
-
-.title {
-  font-size: 3rem;
+  align-items: center;
+  font-weight: 200;
   line-height: 1;
-  font-weight: 600;
+  white-space: nowrap;
+  text-align: center;
 
-  &::first-letter {
-    font-family: var(--font-dirtyline);
-    font-weight: 500;
+  .work {
+    font-size: 2.75rem;
+    letter-spacing: 1px;
+  }
+
+  .selected {
+    margin-top: 0.4rem;
+    font-size: 1.9rem;
+    letter-spacing: 2px;
   }
 
   @media screen and (min-width: 780px) {
-    font-size: 6rem;
+    .work {
+      font-size: 4.5rem;
+    }
+
+    .selected {
+      font-size: 3.1rem;
+    }
   }
 }
 
-.count {
-  font-size: 1rem;
-  font-weight: 100;
-  letter-spacing: 2px;
-  opacity: 0.6;
+.info,
+.brand {
+  position: absolute;
+  left: calc(var(--page-padding) + 0.5rem);
+  animation: infoIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @media screen and (min-width: 780px) {
+    left: 4.2vw;
+  }
 }
 
-.list {
-  list-style: none;
-  margin-top: auto;
-}
-
-.item {
+.info {
+  top: calc(var(--page-padding) + 3.5rem);
   display: flex;
-  align-items: baseline;
-  gap: 1rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.15);
-  padding: 0.75rem 0;
-
-  &:last-child {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-  }
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
 
   @media screen and (min-width: 780px) {
-    gap: 2rem;
-    padding: 1rem 0;
+    top: 11vh;
+  }
+
+  .index {
+    font-size: 1.6rem;
+    font-weight: 200;
+    letter-spacing: 1px;
+
+    @media screen and (min-width: 780px) {
+      font-size: 2rem;
+    }
+  }
+
+  .projectTitle {
+    color: inherit;
+    text-decoration: none;
+    font-size: 1.15rem;
+    font-weight: 300;
+    letter-spacing: 1.5px;
+
+    @media screen and (min-width: 780px) {
+      font-size: 1.4rem;
+    }
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+
+  .category {
+    font-size: 1rem;
+    font-weight: 200;
+    letter-spacing: 1.5px;
+    text-transform: lowercase;
+    opacity: 0.8;
+
+    @media screen and (min-width: 780px) {
+      font-size: 1.25rem;
+    }
   }
 }
 
-.index {
-  font-size: 0.85rem;
-  font-weight: 100;
-  letter-spacing: 2px;
-  opacity: 0.5;
-  min-width: 2ch;
+.brand {
+  bottom: calc(var(--page-padding) + 1rem);
+  font-size: 1.1rem;
+  font-weight: 300;
+  letter-spacing: 1.5px;
+
+  @media screen and (min-width: 780px) {
+    bottom: 8vh;
+    font-size: 1.35rem;
+  }
+}
+
+@keyframes infoIn {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// Thumbnails, stacked on the right edge and sitting on top of the preview.
+.thumbs {
+  position: absolute;
+  right: 0;
+  bottom: calc(#{$preview-w-m} / #{$preview-ratio});
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+
+  @media screen and (min-width: 780px) {
+    bottom: calc(#{$preview-w} / #{$preview-ratio});
+  }
+}
+
+.thumb {
+  display: block;
+  width: $thumb-w-m;
+  aspect-ratio: $thumb-ratio;
+  padding: 0;
+  border: 0;
+  background-color: #2a2a30;
+  cursor: pointer;
+  overflow: hidden;
+  opacity: 0.45;
+  transform: translateX(0);
+  transition:
+    opacity 0.4s ease,
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+
+  @media screen and (min-width: 780px) {
+    width: $thumb-w;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &:hover,
+  &:focus-visible {
+    opacity: 0.8;
+  }
+}
+
+.thumbActive {
+  opacity: 1;
+  transform: translateX(-0.75rem);
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+}
+
+// Big image of the focused project, in a light frame flush with the corner.
+.preview {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: $preview-w-m;
+  aspect-ratio: $preview-ratio;
+  padding: 0;
+  border: 0;
+  background-color: #dcdcdc;
+  cursor: pointer;
+
+  @media screen and (min-width: 780px) {
+    width: $preview-w;
+  }
+}
+
+.previewInner {
+  position: absolute;
+  top: 15.5%;
+  bottom: 15.5%;
+  left: 11.3%;
+  right: 11.3%;
+  overflow: hidden;
+  background-color: #c8c8c8;
+}
+
+.previewImage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  will-change: clip-path;
 }

@@ -31,23 +31,32 @@ const isHidden = (category: ProjectCategory) =>
 const linkKey = (item: ProjectLinkType) =>
   item.link?.url || item.link?.cached_url || item._uid || item.label;
 
+export type ProjectEntry = {
+  item: ProjectLinkType;
+  /** Title of the Storyblok slide the project sits in. */
+  category: string;
+};
+
 /** Every project of the visible categories, in CMS order, without duplicates. */
-export const flattenProjects = (
+export const flattenProjects = (categories: ProjectCategory[] = []): ProjectLinkType[] =>
+  listProjects(categories).map((entry) => entry.item);
+
+export const listProjects = (
   categories: ProjectCategory[] = []
-): ProjectLinkType[] => {
+): ProjectEntry[] => {
   const visible = categories.filter((c) => !isHidden(c));
   // Never end up with an empty projects space because of the filter.
   const source = visible.length > 0 ? visible : categories;
 
   const seen = new Set<string>();
-  const out: ProjectLinkType[] = [];
+  const out: ProjectEntry[] = [];
   for (const category of source) {
     for (const group of category.projects || []) {
       for (const item of group?.list || []) {
         const key = linkKey(item);
         if (!key || seen.has(key)) continue;
         seen.add(key);
-        out.push(item);
+        out.push({ item, category: category.title || "" });
       }
     }
   }

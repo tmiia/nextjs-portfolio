@@ -7,6 +7,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { useProjectTransition } from "@/providers/TransitionProvider";
+import { projectScrollY } from "../ProjectsReveal/ProjectsReveal";
 
 interface PageProps {
   blok: {
@@ -80,14 +81,20 @@ export const Page = ({ blok }: PageProps) => {
       return;
     }
 
-    // Land back on the projects space fully open: the end of the reveal's
-    // scroll range, where the card covers the whole viewport.
+    // Land back on the projects space with the project the user came from
+    // in focus (falls back to the space fully open).
     const row = document.querySelector(
       `[data-project-slug="${backTransition.slug}"]`
     );
     const reveal = row?.closest<HTMLElement>(".js-projects-reveal") ?? null;
     if (!reveal) {
       window.scrollTo(0, backTransition.scrollY);
+      return;
+    }
+
+    const stepY = projectScrollY(reveal, backTransition.slug);
+    if (stepY !== null) {
+      window.scrollTo(0, stepY);
       return;
     }
 
