@@ -28,8 +28,8 @@ const BackgroundPlane: React.FC<BackgroundPlaneProps> = ({
   rotation = [0, 0, 0],
   width = 2,
   height = 2,
-  widthSegments = 150,
-  heightSegments = 150,
+  widthSegments = 64,
+  heightSegments = 64,
 }) => {
   const meshRef = useRef<Mesh>(null);
   const viewport = useThree(state => state.viewport);
