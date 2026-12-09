@@ -27,25 +27,33 @@ export const Marquee = ({ children, speed = 0.07, play = true, className, contai
 
     gsap.registerPlugin(ScrollTrigger);
 
-    let rafId = 0;
+    const targets = [firstTextRef.current, secondTextRef.current].filter(Boolean) as unknown as HTMLElement[];
+    if (!targets.length) return;
 
-    const animation = () => {
-      if (xPercent.current <= -100) {
-        xPercent.current = 0;
-      }
+    // Force a GPU layer (translate3d) so the huge text is composited instead of repainted every frame.
+    gsap.set(targets, { force3D: true, xPercent: xPercent.current });
+    const setX = gsap.quickSetter(targets, 'xPercent');
 
-      if (xPercent.current > 0) {
-        xPercent.current = -100;
-      }
-
-      gsap.set(firstTextRef.current, { xPercent: xPercent.current });
-      gsap.set(secondTextRef.current, { xPercent: xPercent.current });
-
+    // Run on GSAP's ticker (same loop as Lenis/ScrollTrigger) instead of a separate rAF.
+    const tick = () => {
       xPercent.current += speed * direction.current * gsap.ticker.deltaRatio();
-      rafId = requestAnimationFrame(animation);
+
+      if (xPercent.current <= -100) xPercent.current += 100;
+      if (xPercent.current > 0) xPercent.current -= 100;
+
+      setX(xPercent.current);
     };
 
-    rafId = requestAnimationFrame(animation);
+    // Only animate while the marquee is on screen.
+    let running = false;
+    const start = () => { if (!running) { gsap.ticker.add(tick); running = true; } };
+    const stop = () => { if (running) { gsap.ticker.remove(tick); running = false; } };
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) start();
+      else stop();
+    });
+    if (marquee.current) observer.observe(marquee.current);
 
     const tween = gsap.to(marquee.current, {
       scrollTrigger: {
@@ -58,7 +66,8 @@ export const Marquee = ({ children, speed = 0.07, play = true, className, contai
     });
 
     return () => {
-      cancelAnimationFrame(rafId);
+      stop();
+      observer.disconnect();
       tween.scrollTrigger?.kill();
       tween.kill();
     };

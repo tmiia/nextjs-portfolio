@@ -8,6 +8,8 @@
 
   .text {
     margin: 0;
+    will-change: transform;
+    backface-visibility: hidden;
 
     &:nth-of-type(2) {
       position: absolute;
