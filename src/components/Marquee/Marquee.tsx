@@ -19,7 +19,6 @@ export const Marquee = ({ children, speed = 0.07, play = true, className, contai
   const marquee = useRef<HTMLDivElement>(null);
   const firstTextRef = useRef<HTMLElement[]>([]);
   const secondTextRef = useRef<HTMLElement[]>([]);
-  const xPercent = useRef(0);
   const direction = useRef(-1);
 
   useEffect(() => {
@@ -30,28 +29,30 @@ export const Marquee = ({ children, speed = 0.07, play = true, className, contai
     const targets = [firstTextRef.current, secondTextRef.current].filter(Boolean) as unknown as HTMLElement[];
     if (!targets.length) return;
 
-    // Force a GPU layer (translate3d) so the huge text is composited instead of repainted every frame.
-    gsap.set(targets, { force3D: true, xPercent: xPercent.current });
-    const setX = gsap.quickSetter(targets, 'xPercent');
+    // The loop runs as a Web Animation on `transform` only, so the browser plays it on
+    // the compositor thread. A JS loop (rAF / gsap.ticker) shares the main thread with
+    // Lenis, ScrollTrigger and the WebGL background, and stuttered on mobile while scrolling.
+    // `speed` keeps its old meaning: xPercent per 60fps frame.
+    const duration = 100 / (speed * 60) * 1000;
+    const animations = targets.map(el =>
+      el.animate(
+        [{ transform: 'translate3d(0, 0, 0)' }, { transform: 'translate3d(-100%, 0, 0)' }],
+        { duration, iterations: Infinity, easing: 'linear' }
+      )
+    );
+    // Start far from 0 so playing backwards (scroll up) never reaches the start and finishes.
+    animations.forEach(a => (a.currentTime = duration * 10000));
 
-    // Run on GSAP's ticker (same loop as Lenis/ScrollTrigger) instead of a separate rAF.
-    const tick = () => {
-      xPercent.current += speed * direction.current * gsap.ticker.deltaRatio();
-
-      if (xPercent.current <= -100) xPercent.current += 100;
-      if (xPercent.current > 0) xPercent.current -= 100;
-
-      setX(xPercent.current);
+    const setDirection = (dir: number) => {
+      if (dir === direction.current) return;
+      direction.current = dir;
+      animations.forEach(a => a.updatePlaybackRate(dir < 0 ? 1 : -1));
     };
+    direction.current = -1;
 
-    // Only animate while the marquee is on screen.
-    let running = false;
-    const start = () => { if (!running) { gsap.ticker.add(tick); running = true; } };
-    const stop = () => { if (running) { gsap.ticker.remove(tick); running = false; } };
-
+    // Pause while off screen.
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) start();
-      else stop();
+      animations.forEach(a => (entry.isIntersecting ? a.play() : a.pause()));
     });
     if (marquee.current) observer.observe(marquee.current);
 
@@ -61,13 +62,13 @@ export const Marquee = ({ children, speed = 0.07, play = true, className, contai
         start: 'top top',
         end: 'bottom bottom',
         scrub: 0.25,
-        onUpdate: e => (direction.current = e.direction * -1)
+        onUpdate: e => setDirection(e.direction * -1)
       }
     });
 
     return () => {
-      stop();
       observer.disconnect();
+      animations.forEach(a => a.cancel());
       tween.scrollTrigger?.kill();
       tween.kill();
     };
