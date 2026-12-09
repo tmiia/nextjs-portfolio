@@ -338,59 +338,6 @@ $ease: cubic-bezier(0.65, 0, 0.35, 1);
   }
 }
 
-// Index digits: same roll as the big number, in a one-line window.
-.indexWindow {
-  position: relative;
-  display: inline-block;
-  overflow: hidden;
-  vertical-align: top;
-  line-height: 1;
-}
-
-.indexSizer {
-  visibility: hidden;
-}
-
-.indexDigit {
-  position: absolute;
-  top: 0;
-  left: 0;
-  will-change: transform;
-
-  // The keyframes move by the big number's window height (0.8em); the
-  // index window is one full line, so scale the travel up.
-  &.digitIn,
-  &.digitOut {
-    animation-name: indexInUp;
-  }
-  &.digitOut {
-    animation-name: indexOutUp;
-  }
-  &.digitIn.reverse {
-    animation-name: indexInDown;
-  }
-  &.digitOut.reverse {
-    animation-name: indexOutDown;
-  }
-}
-
-@keyframes indexInUp {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
-}
-@keyframes indexOutUp {
-  from { transform: translateY(0); }
-  to { transform: translateY(-100%); }
-}
-@keyframes indexInDown {
-  from { transform: translateY(-100%); }
-  to { transform: translateY(0); }
-}
-@keyframes indexOutDown {
-  from { transform: translateY(0); }
-  to { transform: translateY(100%); }
-}
-
 // Masks wrapped around each line of the project title.
 .titleMask {
   display: block;

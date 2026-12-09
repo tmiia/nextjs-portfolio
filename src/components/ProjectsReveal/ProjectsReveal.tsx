@@ -116,16 +116,26 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
     return () => window.clearTimeout(id);
   }, [active, number]);
 
-  // Category cross-fades between the previous and the focused project.
+  // Category cross-fades only when its text changes: two projects in the
+  // same category keep it still.
   const [category, setCategory] = useState<{
-    current: number;
-    prev: number | null;
-  }>({ current: 0, prev: null });
+    current: string;
+    prev: string | null;
+    version: number;
+  }>({ current: "", prev: null, version: 0 });
+  const activeCategory = projects[active]?.category ?? "";
   useEffect(() => {
     setCategory((c) =>
-      c.current === active ? c : { current: active, prev: c.current }
+      c.current === activeCategory
+        ? c
+        : {
+            current: activeCategory,
+            // No fade on the very first value.
+            prev: c.version === 0 && c.current === "" ? null : c.current,
+            version: c.version + 1,
+          }
     );
-  }, [active]);
+  }, [activeCategory]);
 
   const introEnd = OPEN + FADE;
   const total = introEnd + Math.max(0, count - 1) * STEP + HOLD;
@@ -314,46 +324,7 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
 
             {current && currentLink && (
               <div className={styles.info}>
-                {/* Only the digits roll; the brackets stay put. */}
-                <span
-                  className={styles.index}
-                  style={
-                    {
-                      "--digit-duration": `${number.duration}ms`,
-                    } as React.CSSProperties
-                  }
-                >
-                  [
-                  <span className={styles.indexWindow}>
-                    <span className={styles.indexSizer} aria-hidden="true">
-                      {pad(number.current + 1)}
-                    </span>
-                    {number.prev !== null && (
-                      <span
-                        className={`${styles.indexDigit} ${styles.digitOut} ${
-                          number.current < number.prev ? styles.reverse : ""
-                        }`}
-                        key={`iout-${number.prev}-${number.current}`}
-                        aria-hidden="true"
-                      >
-                        {pad(number.prev + 1)}
-                      </span>
-                    )}
-                    <span
-                      className={`${styles.indexDigit} ${
-                        number.prev !== null ? styles.digitIn : ""
-                      } ${
-                        number.prev !== null && number.current < number.prev
-                          ? styles.reverse
-                          : ""
-                      }`}
-                      key={`iin-${number.current}`}
-                    >
-                      {pad(number.current + 1)}
-                    </span>
-                  </span>
-                  ]
-                </span>
+                <span className={styles.index}>[{pad(active + 1)}]</span>
 
                 <ProjectTitle
                   key={`title-${active}`}
@@ -364,24 +335,23 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
                 />
 
                 <span className={styles.categoryWrap}>
-                  {category.prev !== null &&
-                    projects[category.prev]?.category && (
-                      <span
-                        className={`${styles.category} ${styles.categoryOut}`}
-                        key={`cout-${category.prev}-${category.current}`}
-                        aria-hidden="true"
-                      >
-                        {projects[category.prev].category}
-                      </span>
-                    )}
-                  {current.category && (
+                  {category.prev && (
+                    <span
+                      className={`${styles.category} ${styles.categoryOut}`}
+                      key={`cout-${category.version}`}
+                      aria-hidden="true"
+                    >
+                      {category.prev}
+                    </span>
+                  )}
+                  {category.current && (
                     <span
                       className={`${styles.category} ${
                         category.prev !== null ? styles.categoryIn : ""
                       }`}
-                      key={`cin-${active}`}
+                      key={`cin-${category.version}`}
                     >
-                      {current.category}
+                      {category.current}
                     </span>
                   )}
                 </span>
