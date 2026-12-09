@@ -234,31 +234,32 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
       <div className={styles.stage}>
         <div ref={cardRef} className={styles.card}>
           <div ref={contentRef} className={styles.content}>
-            {/* Follows the focused project: on each change the previous
-                value rolls out while the new one rolls in. */}
-            {number.prev !== null && (
+            {/* Follows the focused project. The window is fixed and sized
+                to the glyph; on each change the digits roll through it
+                (up when scrolling down, down when scrolling back). */}
+            <span className={styles.bigNumber} aria-hidden="true">
+              {number.prev !== null && (
+                <span
+                  className={`${styles.digit} ${styles.digitOut} ${
+                    number.current < number.prev ? styles.reverse : ""
+                  }`}
+                  key={`out-${number.prev}-${number.current}`}
+                >
+                  {number.prev + 1}
+                </span>
+              )}
               <span
-                className={`${styles.bigNumber} ${styles.numberOut} ${
-                  number.current < number.prev ? styles.reverse : ""
+                className={`${styles.digit} ${
+                  number.prev !== null ? styles.digitIn : ""
+                } ${
+                  number.prev !== null && number.current < number.prev
+                    ? styles.reverse
+                    : ""
                 }`}
-                aria-hidden="true"
-                key={`out-${number.prev}-${number.current}`}
+                key={`in-${number.current}`}
               >
-                {number.prev + 1}
+                {number.current + 1}
               </span>
-            )}
-            <span
-              className={`${styles.bigNumber} ${
-                number.prev !== null ? styles.numberIn : ""
-              } ${
-                number.prev !== null && number.current < number.prev
-                  ? styles.reverse
-                  : ""
-              }`}
-              aria-hidden="true"
-              key={`in-${number.current}`}
-            >
-              {number.current + 1}
             </span>
 
             <h2 className={styles.heading}>

@@ -45,16 +45,20 @@ $thumb-ratio: 1.56; // 117 / 75
   text-transform: uppercase;
 }
 
-// Dirtyline's digits sit above the middle of their line box (ascent 0.75em,
-// digits 0.70em tall on the baseline): the 0.1em nudge centres the glyph
-// itself on the viewport height.
-$number-nudge: 0.1em;
+// Fixed window the digits roll through. Dirtyline's digits sit between
+// 0.05em and 0.75em of their 1em line box, so a 0.8em-tall window starting
+// at the top of the line box frames the glyph with a little air, and
+// centring the window centres the glyph on the viewport height.
+$window-h: 0.8em;
 
 .bigNumber {
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, calc(-50% + #{$number-nudge}));
+  transform: translate(-50%, -50%);
+  width: 1.2em;
+  height: $window-h;
+  overflow: hidden;
   font-family: var(--font-dirtyline);
   font-weight: 500;
   font-size: 48vh;
@@ -66,6 +70,15 @@ $number-nudge: 0.1em;
   @media screen and (min-width: 780px) {
     font-size: 72vh;
   }
+}
+
+.digit {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  text-align: center;
+  will-change: transform;
 }
 
 .heading {
@@ -189,57 +202,44 @@ $number-nudge: 0.1em;
   }
 }
 
-// Number change: the old value leaves while the new one comes in, both
-// wiped with a clip-path sized to the glyph (Dirtyline digits sit between
-// 0.05em and 0.75em of their 1em line box). Scrolling down, numbers move up;
-// scrolling back (.reverse), they move down.
-$number-ease: cubic-bezier(0.65, 0, 0.35, 1);
-$glyph-top: 0.04em;
-$glyph-bottom: 0.24em; // space under the glyph in the line box
-$glyph-shown: inset($glyph-top 0 $glyph-bottom 0);
-$glyph-hidden-top: inset($glyph-top 0 0.76em 0);
-$glyph-hidden-bottom: inset(0.76em 0 $glyph-bottom 0);
-$number-shift: 0.25em;
+// Number change: the old digit leaves the window while the new one enters,
+// a full window height apart so they never overlap.
+$digit-ease: cubic-bezier(0.65, 0, 0.35, 1);
 
-@mixin number-frame($clip, $shift) {
-  clip-path: $clip;
-  transform: translate(-50%, calc(-50% + #{$number-nudge} + #{$shift}));
-}
-
-.numberIn {
-  animation: numberInUp 0.9s $number-ease both;
+.digitIn {
+  animation: digitInUp 0.9s $digit-ease both;
 
   &.reverse {
-    animation-name: numberInDown;
+    animation-name: digitInDown;
   }
 }
 
-.numberOut {
-  animation: numberOutUp 0.9s $number-ease both;
+.digitOut {
+  animation: digitOutUp 0.9s $digit-ease both;
 
   &.reverse {
-    animation-name: numberOutDown;
+    animation-name: digitOutDown;
   }
 }
 
-@keyframes numberInUp {
-  from { @include number-frame($glyph-hidden-bottom, $number-shift); }
-  to { @include number-frame($glyph-shown, 0em); }
+@keyframes digitInUp {
+  from { transform: translateY($window-h); }
+  to { transform: translateY(0); }
 }
 
-@keyframes numberOutUp {
-  from { @include number-frame($glyph-shown, 0em); }
-  to { @include number-frame($glyph-hidden-top, -$number-shift); }
+@keyframes digitOutUp {
+  from { transform: translateY(0); }
+  to { transform: translateY(-$window-h); }
 }
 
-@keyframes numberInDown {
-  from { @include number-frame($glyph-hidden-top, -$number-shift); }
-  to { @include number-frame($glyph-shown, 0em); }
+@keyframes digitInDown {
+  from { transform: translateY(-$window-h); }
+  to { transform: translateY(0); }
 }
 
-@keyframes numberOutDown {
-  from { @include number-frame($glyph-shown, 0em); }
-  to { @include number-frame($glyph-hidden-bottom, $number-shift); }
+@keyframes digitOutDown {
+  from { transform: translateY(0); }
+  to { transform: translateY($window-h); }
 }
 
 @keyframes infoIn {
