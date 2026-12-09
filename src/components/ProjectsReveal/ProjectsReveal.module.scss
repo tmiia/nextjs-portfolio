@@ -1,0 +1,124 @@
+// The wrapper's extra height (beyond the 100vh stage) is the scroll distance
+// over which the card opens. Its top edge rides up from the bottom of the
+// screen while the text is still pinned, which is what makes the card
+// "slide over" the end of the text before it starts growing.
+.wrapper {
+  position: relative;
+  z-index: 2;
+  height: 260vh;
+
+  @media screen and (min-width: 780px) {
+    height: 280vh;
+  }
+}
+
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.card {
+  --text-color: #f4f4f4;
+  --title-color: #f4f4f4;
+
+  position: absolute;
+  inset: 0;
+  background-color: #050505;
+  color: var(--text-color);
+  // Closed state before JS runs, so the card never flashes full screen.
+  clip-path: inset(calc(50% - 125px) calc(50% - 75px) round 16px);
+  will-change: clip-path;
+  pointer-events: auto;
+}
+
+// 1px rim drawn behind the card (same shape, 1px larger). On the dark theme
+// the page is almost black too, so the rim is what keeps the small card
+// readable. A box-shadow or border would be cut off by the clip-path.
+.outline {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(255, 255, 255, 0.22);
+  clip-path: inset(calc(50% - 126px) calc(50% - 76px) round 17px);
+  will-change: clip-path;
+
+  :global([data-theme="light"]) & {
+    background-color: transparent;
+  }
+}
+
+.content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--page-padding) + 1.5rem) var(--page-padding);
+  font-family: var(--font-thunder);
+  visibility: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 2.5rem;
+
+  @media screen and (min-width: 780px) {
+    margin-bottom: 4rem;
+  }
+}
+
+.title {
+  font-size: 3rem;
+  line-height: 1;
+  font-weight: 600;
+
+  &::first-letter {
+    font-family: var(--font-dirtyline);
+    font-weight: 500;
+  }
+
+  @media screen and (min-width: 780px) {
+    font-size: 6rem;
+  }
+}
+
+.count {
+  font-size: 1rem;
+  font-weight: 100;
+  letter-spacing: 2px;
+  opacity: 0.6;
+}
+
+.list {
+  list-style: none;
+  margin-top: auto;
+}
+
+.item {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 0.75rem 0;
+
+  &:last-child {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  }
+
+  @media screen and (min-width: 780px) {
+    gap: 2rem;
+    padding: 1rem 0;
+  }
+}
+
+.index {
+  font-size: 0.85rem;
+  font-weight: 100;
+  letter-spacing: 2px;
+  opacity: 0.5;
+  min-width: 2ch;
+}

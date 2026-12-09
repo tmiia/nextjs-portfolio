@@ -3,7 +3,7 @@ import { storyblokEditable } from "@storyblok/react";
 import styles from './StickySect.module.scss'
 import { useRef } from "react";
 import { HighlightedRichText } from "../HighlightedRichText/HighlightedRichText";
-import { SlideFolder } from "../SlideFolder/SlideFolder";
+import { ProjectsReveal } from "../ProjectsReveal/ProjectsReveal";
 
 interface StickySectProps {
   blok: {
@@ -31,7 +31,7 @@ export const StickySect = ({ blok, isLoading }: StickySectProps) => {
       )}
 
       {blok.container[1] && blok.container[1].component === 'slideFolder' && (
-        <SlideFolder blok={{ slides: blok.container[1].slides, ...blok.container[1] }} isLoading={false} />
+        <ProjectsReveal blok={{ slides: blok.container[1].slides, ...blok.container[1] }} isLoading={false} />
       )}
     </section>
   );

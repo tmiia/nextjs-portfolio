@@ -80,23 +80,27 @@ export const Page = ({ blok }: PageProps) => {
       return;
     }
 
+    // Land back on the projects space fully open: the end of the reveal's
+    // scroll range, where the card covers the whole viewport.
     const row = document.querySelector(
       `[data-project-slug="${backTransition.slug}"]`
     );
-    const slide = row?.closest<HTMLElement>(".js-slide") ?? null;
-    if (!slide) {
+    const reveal = row?.closest<HTMLElement>(".js-projects-reveal") ?? null;
+    if (!reveal) {
       window.scrollTo(0, backTransition.scrollY);
       return;
     }
 
     let docTop = 0;
-    let el: HTMLElement | null = slide;
+    let el: HTMLElement | null = reveal;
     while (el) {
       docTop += el.offsetTop;
       el = el.offsetParent as HTMLElement | null;
     }
-    const stickyTop = parseFloat(slide.style.top) || 0;
-    window.scrollTo(0, Math.max(0, docTop - stickyTop));
+    window.scrollTo(
+      0,
+      Math.max(0, docTop + reveal.offsetHeight - window.innerHeight)
+    );
   }, [backTransition, loading]);
 
   useEffect(() => {

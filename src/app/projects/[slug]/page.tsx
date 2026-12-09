@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getStoryblok } from "@/lib/storyblok";
 import { ProjectsViewer, type ViewerProject } from "@/components/ProjectsViewer/ProjectsViewer";
+import { flattenProjects } from "@/components/ProjectsReveal/projects";
 import type { CaseStudyType } from "@/components/CaseStudy/CaseStudy";
 
 const FOLDER = "projects";
@@ -35,21 +36,14 @@ const orderFromHome = (home: { content?: { body?: any[] } } | null): string[] =>
     order.push(slug);
   };
 
-  const collectFromLists = (lists: any[] | undefined) => {
-    for (const list of lists || []) {
-      for (const item of list?.list || []) {
-        pushSlug(slugFromProjectLink(item?.link));
-      }
-    }
-  };
-
   const walk = (bloks: any[] | undefined) => {
     for (const blok of bloks || []) {
       if (!blok || typeof blok !== "object") continue;
 
       if (blok.component === "slideFolder") {
-        for (const slide of blok.slides || []) {
-          collectFromLists(slide?.projects);
+        // Same filter and order as the home page's projects space.
+        for (const item of flattenProjects(blok.slides)) {
+          pushSlug(slugFromProjectLink(item?.link));
         }
         continue;
       }
