@@ -79,6 +79,15 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
   const projects = listProjects(blok.slides);
   const count = projects.length;
   const [active, setActive] = useState(0);
+  const [number, setNumber] = useState<{ current: number; prev: number | null }>(
+    { current: 0, prev: null }
+  );
+
+  useEffect(() => {
+    setNumber((n) =>
+      n.current === active ? n : { current: active, prev: n.current }
+    );
+  }, [active]);
 
   const introEnd = OPEN + FADE;
   const total = introEnd + Math.max(0, count - 1) * STEP + HOLD;
@@ -213,14 +222,25 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
       <div className={styles.stage}>
         <div ref={cardRef} className={styles.card}>
           <div ref={contentRef} className={styles.content}>
-            {/* Follows the focused project; keyed so each change replays
-                the entrance animation. */}
+            {/* Follows the focused project: on each change the previous
+                value rolls out while the new one rolls in. */}
+            {number.prev !== null && (
+              <span
+                className={`${styles.bigNumber} ${styles.numberOut}`}
+                aria-hidden="true"
+                key={`out-${number.prev}-${number.current}`}
+              >
+                {number.prev + 1}
+              </span>
+            )}
             <span
-              className={styles.bigNumber}
+              className={`${styles.bigNumber} ${
+                number.prev !== null ? styles.numberIn : ""
+              }`}
               aria-hidden="true"
-              key={`number-${active}`}
+              key={`in-${number.current}`}
             >
-              {active + 1}
+              {number.current + 1}
             </span>
 
             <h2 className={styles.heading}>

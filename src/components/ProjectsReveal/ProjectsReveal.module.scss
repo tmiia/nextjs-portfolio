@@ -62,7 +62,6 @@ $number-nudge: 0.1em;
   color: rgba(255, 255, 255, 0.05);
   pointer-events: none;
   user-select: none;
-  animation: numberIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 
   @media screen and (min-width: 780px) {
     font-size: 72vh;
@@ -84,6 +83,7 @@ $number-nudge: 0.1em;
 
   .work {
     font-size: 2.75rem;
+    font-weight: 500;
     letter-spacing: 1px;
   }
 
@@ -145,7 +145,7 @@ $number-nudge: 0.1em;
 
   .projectTitle {
     // Long titles wrap onto a second line instead of running across.
-    max-width: 9rem;
+    max-width: 11rem;
     line-height: 1.1;
     color: inherit;
     text-decoration: none;
@@ -154,7 +154,7 @@ $number-nudge: 0.1em;
     letter-spacing: 1.5px;
 
     @media screen and (min-width: 780px) {
-      max-width: 11rem;
+      max-width: 18rem;
       font-size: 1.4rem;
     }
 
@@ -189,14 +189,37 @@ $number-nudge: 0.1em;
   }
 }
 
+// Number change: the old value rolls up and out while the new one rises
+// from below, both wiped with a clip-path.
+$number-ease: cubic-bezier(0.65, 0, 0.35, 1);
+
+.numberIn {
+  animation: numberIn 0.9s $number-ease both;
+}
+
+.numberOut {
+  animation: numberOut 0.9s $number-ease both;
+}
+
 @keyframes numberIn {
   from {
-    opacity: 0;
-    transform: translate(-50%, calc(-42% + #{$number-nudge}));
+    clip-path: inset(100% 0% 0% 0%);
+    transform: translate(-50%, calc(-50% + #{$number-nudge} + 0.25em));
   }
   to {
-    opacity: 1;
+    clip-path: inset(0% 0% 0% 0%);
     transform: translate(-50%, calc(-50% + #{$number-nudge}));
+  }
+}
+
+@keyframes numberOut {
+  from {
+    clip-path: inset(0% 0% 0% 0%);
+    transform: translate(-50%, calc(-50% + #{$number-nudge}));
+  }
+  to {
+    clip-path: inset(0% 0% 100% 0%);
+    transform: translate(-50%, calc(-50% + #{$number-nudge} - 0.25em));
   }
 }
 
