@@ -1,0 +1,343 @@
+// The wrapper's extra height (beyond the 100vh stage) is the scroll distance
+// over which the card opens. Its top edge rides up from the bottom of the
+// screen while the text is still pinned, which is what makes the card
+// "slide over" the end of the text before it starts growing.
+// Height is set inline from the number of projects.
+.wrapper {
+  position: relative;
+  z-index: 2;
+}
+
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.card {
+  --text-color: #f4f4f4;
+  --title-color: #f4f4f4;
+
+  position: absolute;
+  inset: 0;
+  background-color: #131317;
+  color: var(--text-color);
+  // Closed state before JS runs, so the card never flashes full screen.
+  clip-path: inset(calc(50% - 125px) calc(50% - 75px) round 32px);
+  will-change: clip-path;
+  pointer-events: auto;
+}
+
+// Sizes follow the mockup (1080 × 700 frame) in viewport units so the
+// composition holds on any screen.
+$focus-ratio: 1.5628; // 336 / 215
+$thumb-ratio: 1.56; // 117 / 75
+
+.content {
+  position: absolute;
+  inset: 0;
+  font-family: var(--font-thunder);
+  color: #f4f4f4;
+  visibility: hidden;
+  text-transform: uppercase;
+}
+
+// Fixed window the digits roll through. Dirtyline's digits sit between
+// 0.05em and 0.75em of their 1em line box, so a 0.8em-tall window starting
+// at the top of the line box frames the glyph with a little air, and
+// centring the window centres the glyph on the viewport height.
+$window-h: 0.8em;
+
+.bigNumber {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 1.2em;
+  height: $window-h;
+  overflow: hidden;
+  font-family: var(--font-dirtyline);
+  font-weight: 500;
+  font-size: 48vh;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.05);
+  pointer-events: none;
+  user-select: none;
+
+  @media screen and (min-width: 780px) {
+    font-size: 72vh;
+  }
+}
+
+// Every digit stacked, one window height apart; the strip slides so the
+// focused one sits in the window.
+.digitStrip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--index, 0) * -#{$window-h}));
+  transition: transform var(--roll-duration, 0.8s) cubic-bezier(0.33, 1, 0.68, 1);
+  will-change: transform;
+}
+
+.digit {
+  display: block;
+  height: $window-h;
+  text-align: center;
+}
+
+.heading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-weight: 200;
+  line-height: 1;
+  white-space: nowrap;
+  text-align: center;
+
+  .work {
+    font-size: 2.75rem;
+    font-weight: 500;
+    letter-spacing: 1px;
+  }
+
+  // First letter of WORK in Dirtyline, like the site's titles.
+  .workInitial {
+    font-family: var(--font-dirtyline);
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+
+  .selected {
+    margin-top: 0.4rem;
+    font-size: 1.3rem;
+    letter-spacing: 2px;
+  }
+
+  @media screen and (min-width: 780px) {
+    .work {
+      font-size: 4.5rem;
+    }
+
+    .selected {
+      font-size: 2rem;
+    }
+  }
+}
+
+.info,
+.brand {
+  position: absolute;
+  left: calc(var(--page-padding) + 0.5rem);
+
+  @media screen and (min-width: 780px) {
+    left: 4.2vw;
+  }
+}
+
+.info {
+  top: calc(var(--page-padding) + 3.5rem);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+
+  @media screen and (min-width: 780px) {
+    top: 11vh;
+  }
+
+  .index {
+    font-size: 1.6rem;
+    font-weight: 200;
+    letter-spacing: 1px;
+
+    @media screen and (min-width: 780px) {
+      font-size: 2rem;
+    }
+  }
+
+  .projectTitle {
+    // Long titles wrap onto a second line instead of running across.
+    max-width: 11rem;
+    line-height: 1.1;
+    color: inherit;
+    text-decoration: none;
+    font-size: 1.15rem;
+    font-weight: 300;
+    letter-spacing: 1.5px;
+
+    @media screen and (min-width: 780px) {
+      max-width: 18rem;
+      font-size: 1.4rem;
+    }
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+
+  .category {
+    font-size: 1rem;
+    font-weight: 200;
+    letter-spacing: 1.5px;
+    text-transform: lowercase;
+    opacity: 0.8;
+
+    @media screen and (min-width: 780px) {
+      font-size: 1.25rem;
+    }
+  }
+}
+
+.brand {
+  animation: infoIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  bottom: calc(var(--page-padding) + 1rem);
+  font-size: 1.1rem;
+  font-weight: 300;
+  letter-spacing: 1.5px;
+
+  @media screen and (min-width: 780px) {
+    bottom: 8vh;
+    font-size: 1.35rem;
+  }
+}
+
+@keyframes infoIn {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// Project column, flush with the right edge and the bottom. Heights are
+// sized so the whole column always fits in the viewport, whatever the
+// number of projects (--n, set inline).
+.column {
+  // Mobile: sized from the width, the screen is narrow.
+  --focus-h: calc(62vw / #{$focus-ratio});
+  --thumb-h: min(
+    calc(21vw / #{$thumb-ratio}),
+    calc((70vh - var(--focus-h)) / max(1, var(--n) - 1))
+  );
+
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+
+  @media screen and (min-width: 780px) {
+    // Desktop: proportions of the mockup (1080 × 700 frame).
+    --focus-h: 31vh;
+    --thumb-h: min(
+      10.7vh,
+      calc((88vh - var(--focus-h)) / max(1, var(--n) - 1))
+    );
+  }
+}
+
+$ease: cubic-bezier(0.65, 0, 0.35, 1);
+
+.item {
+  height: var(--thumb-h);
+  width: calc(var(--thumb-h) * #{$thumb-ratio});
+  transition:
+    width 0.8s $ease,
+    height 0.8s $ease;
+}
+
+.itemActive {
+  height: var(--focus-h);
+  width: calc(var(--focus-h) * #{$focus-ratio});
+}
+
+.itemButton {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background-color: #dcdcdc;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+// The image fills small items; in the focused one it sits inside a light
+// frame, as in the mockup.
+.itemFrame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background-color: #2a2a30;
+  transition: inset 0.8s $ease;
+
+  .itemActive & {
+    inset: 15.5% 11.3%;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.55;
+    transition: opacity 0.5s ease;
+  }
+
+  .itemButton:hover & img,
+  .itemButton:focus-visible & img,
+  .itemActive & img {
+    opacity: 1;
+  }
+}
+
+// Masks wrapped around each line of the project title.
+.titleMask {
+  display: block;
+  overflow: hidden;
+}
+
+// Category cross-fade.
+.categoryWrap {
+  position: relative;
+  display: block;
+}
+
+.categoryIn {
+  animation: categoryIn 0.5s ease 0.15s both;
+}
+
+.categoryOut {
+  position: absolute;
+  top: 0;
+  left: 0;
+  animation: categoryOut 0.35s ease both;
+}
+
+@keyframes categoryIn {
+  from { opacity: 0; }
+  to { opacity: 0.8; }
+}
+
+@keyframes categoryOut {
+  from { opacity: 0.8; }
+  to { opacity: 0; }
+}

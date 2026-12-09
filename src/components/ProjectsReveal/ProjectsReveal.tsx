@@ -1,0 +1,414 @@
+"use client";
+import { storyblokEditable } from "@storyblok/react";
+import { useEffect, useRef, useState } from "react";
+import type React from "react";
+import { useRouter } from "next/navigation";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import styles from "./ProjectsReveal.module.scss";
+import type { ProjectLinkType } from "../ProjectLink/ProjectLink";
+import { buildSrc, heroSource, MOBILE_MEDIA } from "../CaseStudy/ImageStack";
+import { useProjectTransition } from "@/providers/TransitionProvider";
+import { getLenis } from "@/lib/lenis";
+import { listProjects, type ProjectCategory } from "./projects";
+import { ProjectTitle } from "./ProjectTitle";
+
+gsap.registerPlugin(ScrollTrigger);
+
+/** Size of the closed card, in px (desktop and mobile alike). */
+const CARD_WIDTH = 150;
+const CARD_HEIGHT = 250;
+const CARD_RADIUS = 32;
+
+/**
+ * Timeline units. The wrapper's scroll length is derived from them so each
+ * phase keeps the same feel whatever the number of projects.
+ */
+const OPEN = 1; // card grows to full screen
+const FADE = 0.35; // layout fades in
+const STEP = 0.6; // scroll spent on each project after the first
+const HOLD = 0.3; // last project stays before the page moves on
+const VH_PER_UNIT = 110;
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** Roll of the big number: one step, extra per additional step, cap. */
+const ROLL_MS = 800;
+const ROLL_STEP_MS = 150;
+const ROLL_MAX_MS = 1400;
+
+const linkInfo = (item: ProjectLinkType) => {
+  const rawUrl = item.link?.url || item.link?.cached_url || "";
+  const isExternal =
+    /^(https?:)?\/\//.test(rawUrl) || item.link?.target === "_blank";
+  const path = rawUrl.replace(/^\/+/, "").replace(/\/$/, "");
+  const href = isExternal ? rawUrl : `/${path}`;
+  const slug =
+    !isExternal && path.startsWith("projects/")
+      ? path.slice("projects/".length)
+      : undefined;
+  return { rawUrl, isExternal, href, slug };
+};
+
+export interface ProjectsRevealProps {
+  blok: {
+    slides?: ProjectCategory[];
+    [key: string]: any;
+  };
+  isLoading?: boolean;
+}
+
+/**
+ * Projects space of the home page.
+ *
+ * 1. Once the word-by-word text is written, a small black card slides up over
+ *    it and grows until it fills the viewport (a full-screen layer whose
+ *    clip-path the scroll opens, so nothing re-lays out while scrolling).
+ * 2. The layout fades in: project info top left, "(WORK) SELECTED /n." in the
+ *    middle over a large Dirtyline number, thumbnails on the right edge and
+ *    the focused project's big image bottom right.
+ * 3. The project column on the right holds every project within the viewport
+ *    height; it enters with a bottom-to-top clip-path. Scrolling on moves the
+ *    focus down the column, and the focused item grows into the big framed
+ *    image.
+ */
+export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
+  const router = useRouter();
+  const { startProjectTransition } = useProjectTransition();
+
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const imageRefs = useRef<(HTMLImageElement | null)[]>([]);
+  const stepScrollRef = useRef<number[]>([]);
+
+  const projects = listProjects(blok.slides);
+  const count = projects.length;
+  const [active, setActive] = useState(0);
+  // Big number: a strip of every digit slides inside a fixed window, so a
+  // jump of several projects is one continuous roll. Longer jumps get a bit
+  // more time.
+  const lastActiveRef = useRef(0);
+  const [rollMs, setRollMs] = useState(ROLL_MS);
+  useEffect(() => {
+    const distance = Math.abs(active - lastActiveRef.current);
+    lastActiveRef.current = active;
+    if (distance > 0) {
+      setRollMs(Math.min(ROLL_MAX_MS, ROLL_MS + (distance - 1) * ROLL_STEP_MS));
+    }
+  }, [active]);
+
+  // Category cross-fades only when its text changes: two projects in the
+  // same category keep it still.
+  const [category, setCategory] = useState<{
+    current: string;
+    prev: string | null;
+    version: number;
+  }>({ current: "", prev: null, version: 0 });
+  const activeCategory = projects[active]?.category ?? "";
+  useEffect(() => {
+    setCategory((c) =>
+      c.current === activeCategory
+        ? c
+        : {
+            current: activeCategory,
+            // No fade on the very first value.
+            prev: c.version === 0 && c.current === "" ? null : c.current,
+            version: c.version + 1,
+          }
+    );
+  }, [activeCategory]);
+
+  const introEnd = OPEN + FADE;
+  const total = introEnd + Math.max(0, count - 1) * STEP + HOLD;
+  const wrapperHeight = `${100 + total * VH_PER_UNIT}vh`;
+
+  // Scroll: open the card, fade the layout in, then step through projects.
+  useEffect(() => {
+    if (isLoading) return;
+    const wrapper = wrapperRef.current;
+    const card = cardRef.current;
+    const content = contentRef.current;
+    if (!wrapper || !card || !content) return;
+
+    const closedClip = () => {
+      const x = Math.max(0, (window.innerWidth - CARD_WIDTH) / 2);
+      const y = Math.max(0, (window.innerHeight - CARD_HEIGHT) / 2);
+      return `inset(${y}px ${x}px ${y}px ${x}px round ${CARD_RADIUS}px)`;
+    };
+
+    const ctx = gsap.context(() => {
+      // Each item of the column is revealed from bottom to top, the bottom
+      // one first.
+      const entrance = gsap.timeline({ paused: true }).fromTo(
+        itemRefs.current.filter(Boolean),
+        { clipPath: "inset(100% 0% 0% 0%)" },
+        {
+          clipPath: "inset(0% 0% 0% 0%)",
+          duration: 1.1,
+          ease: "power3.inOut",
+          stagger: { each: 0.12, from: "end" },
+        }
+      );
+      let entranceShown = false;
+
+      const tl = gsap.timeline({
+        defaults: { ease: "none" },
+        scrollTrigger: {
+          trigger: wrapper,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 1,
+          invalidateOnRefresh: true,
+          onRefresh: (self) => {
+            // Scroll position at which each project is in focus: used by the
+            // thumbnails and by the back transition from a case study.
+            const range = self.end - self.start;
+            stepScrollRef.current = projects.map(
+              (_, i) => self.start + ((introEnd + i * STEP) / total) * range
+            );
+            const bySlug: Record<string, number> = {};
+            projects.forEach(({ item }, i) => {
+              const { slug } = linkInfo(item);
+              if (slug) bySlug[slug] = Math.round(stepScrollRef.current[i]) + 1;
+            });
+            wrapper.dataset.steps = JSON.stringify(bySlug);
+          },
+        },
+        onUpdate: () => {
+          // Entrance of the project column, on a clock rather than on the
+          // scroll so a fast scroll still shows it; reversed when scrolling
+          // back above the open card.
+          const show = tl.time() >= OPEN * 0.85;
+          if (show !== entranceShown) {
+            entranceShown = show;
+            if (show) entrance.play();
+            else entrance.reverse();
+          }
+
+          const t = tl.time() - introEnd;
+          const index =
+            t <= 0 ? 0 : Math.min(count - 1, Math.round(t / STEP));
+          setActive(index);
+        },
+      });
+
+      tl.fromTo(
+        card,
+        { clipPath: closedClip },
+        {
+          clipPath: "inset(0px 0px 0px 0px round 0px)",
+          duration: OPEN,
+          ease: "power2.inOut",
+        }
+      )
+        .fromTo(
+          content,
+          { autoAlpha: 0 },
+          { autoAlpha: 1, duration: FADE, ease: "power2.out" }
+        )
+        .to({}, { duration: Math.max(0, count - 1) * STEP + HOLD });
+    }, wrapper);
+
+    return () => ctx.revert();
+    // `projects` is derived from the blok; its length is what matters here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoading, count, introEnd, total]);
+
+  const goTo = (index: number) => {
+    const y = stepScrollRef.current[index];
+    if (y === undefined) return;
+    const lenis = getLenis();
+    if (lenis) {
+      // Longer jumps get a little more time so the column and the number
+      // can follow.
+      const steps = Math.abs(index - active);
+      lenis.scrollTo(y + 1, {
+        duration: Math.min(2.4, 0.9 + 0.35 * steps),
+        easing: (t) => 1 - Math.pow(1 - t, 3),
+      });
+    } else {
+      window.scrollTo({ top: y + 1, behavior: "smooth" });
+    }
+  };
+
+  const open = (index: number, event?: React.MouseEvent) => {
+    const { item } = projects[index];
+    const { rawUrl, isExternal, href, slug } = linkInfo(item);
+    if (!rawUrl || isExternal) return;
+    event?.preventDefault();
+
+    const img = imageRefs.current[index];
+    const filename = item.media?.filename;
+    if (slug && img && filename) {
+      const hero = heroSource(filename, window.matchMedia(MOBILE_MEDIA).matches);
+      const hiSrc = buildSrc(filename, 1600);
+      startProjectTransition({
+        imgSrc: img.currentSrc || img.src || hiSrc,
+        hiSrc,
+        hiSrcSet: hero.srcSet,
+        hiSizes: hero.sizes,
+        rect: img.getBoundingClientRect(),
+        slug,
+      });
+      return;
+    }
+    router.push(href);
+  };
+
+  if (isLoading) return null;
+
+  const current = projects[active];
+  const currentLink = current ? linkInfo(current.item) : null;
+  const brand: string | undefined =
+    current?.item.brand || current?.item.client || undefined;
+
+  return (
+    <div
+      {...storyblokEditable(blok)}
+      ref={wrapperRef}
+      className={`js-projects-reveal ${styles.wrapper}`}
+      style={{ height: wrapperHeight }}
+      id="projects"
+    >
+      <div className={styles.stage}>
+        <div ref={cardRef} className={styles.card}>
+          <div ref={contentRef} className={styles.content}>
+            {/* Follows the focused project. The window is fixed and sized
+                to the glyph; on each change the digits roll through it
+                (up when scrolling down, down when scrolling back). */}
+            <span className={styles.bigNumber} aria-hidden="true">
+              <span
+                className={styles.digitStrip}
+                style={
+                  {
+                    "--index": active,
+                    "--roll-duration": `${rollMs}ms`,
+                  } as React.CSSProperties
+                }
+              >
+                {projects.map((_, i) => (
+                  <span className={styles.digit} key={i}>
+                    {i + 1}
+                  </span>
+                ))}
+              </span>
+            </span>
+
+            <h2 className={styles.heading}>
+              <span className={styles.work}>
+                (<span className={styles.workInitial}>W</span>ork)
+              </span>
+              <span className={styles.selected}>Selected /{count}.</span>
+            </h2>
+
+            {current && currentLink && (
+              <div className={styles.info}>
+                <span className={styles.index}>[{pad(active + 1)}]</span>
+
+                <ProjectTitle
+                  key={`title-${active}`}
+                  label={current.item.label}
+                  href={currentLink.href || undefined}
+                  external={currentLink.isExternal}
+                  onClick={(e) => open(active, e)}
+                />
+
+                <span className={styles.categoryWrap}>
+                  {category.prev && (
+                    <span
+                      className={`${styles.category} ${styles.categoryOut}`}
+                      key={`cout-${category.version}`}
+                      aria-hidden="true"
+                    >
+                      {category.prev}
+                    </span>
+                  )}
+                  {category.current && (
+                    <span
+                      className={`${styles.category} ${
+                        category.prev !== null ? styles.categoryIn : ""
+                      }`}
+                      key={`cin-${category.version}`}
+                    >
+                      {category.current}
+                    </span>
+                  )}
+                </span>
+              </div>
+            )}
+
+            {brand && (
+              <span className={styles.brand} key={`brand-${active}`}>
+                {brand}
+              </span>
+            )}
+
+            {/* Every project fits in the viewport height; the focused one
+                grows into the big framed image. */}
+            <ul
+              className={styles.column}
+              style={{ "--n": count } as React.CSSProperties}
+            >
+              {projects.map(({ item }, i) => {
+                const { slug } = linkInfo(item);
+                const isActive = i === active;
+                return (
+                  <li
+                    key={item._uid || i}
+                    ref={(el) => {
+                      itemRefs.current[i] = el;
+                    }}
+                    className={`${styles.item} ${isActive ? styles.itemActive : ""}`}
+                  >
+                    <button
+                      type="button"
+                      className={styles.itemButton}
+                      onClick={() => (isActive ? open(i) : goTo(i))}
+                      aria-label={
+                        isActive
+                          ? `Voir ${item.label}`
+                          : `${pad(i + 1)} ${item.label}`
+                      }
+                      aria-current={isActive ? "true" : undefined}
+                    >
+                      <span className={styles.itemFrame}>
+                        {item.media?.filename && (
+                          <img
+                            ref={(el) => {
+                              imageRefs.current[i] = el;
+                            }}
+                            data-project-slug={slug}
+                            src={buildSrc(item.media.filename, 900)}
+                            srcSet={[300, 600, 900, 1300]
+                              .map(
+                                (w) =>
+                                  `${buildSrc(item.media.filename, w)} ${w}w`
+                              )
+                              .join(", ")}
+                            sizes="(min-width: 780px) 35vw, 62vw"
+                            alt={item.media.alt || ""}
+                            loading="lazy"
+                          />
+                        )}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/** Scroll position at which a project is in focus, read by the back transition. */
+export const projectScrollY = (wrapper: HTMLElement, slug: string) => {
+  const raw = wrapper.dataset.steps;
+  if (!raw) return null;
+  const steps = JSON.parse(raw) as Record<string, number>;
+  return steps[slug] ?? null;
+};

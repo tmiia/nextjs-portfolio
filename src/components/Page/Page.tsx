@@ -6,7 +6,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
+import { setLenis } from "@/lib/lenis";
 import { useProjectTransition } from "@/providers/TransitionProvider";
+import { projectScrollY } from "../ProjectsReveal/ProjectsReveal";
 
 interface PageProps {
   blok: {
@@ -32,6 +34,7 @@ export const Page = ({ blok }: PageProps) => {
       touchMultiplier: 1.5,
     });
     lenisRef.current = lenis;
+    setLenis(lenis);
 
     lenis.on("scroll", ScrollTrigger.update);
 
@@ -45,6 +48,7 @@ export const Page = ({ blok }: PageProps) => {
       gsap.ticker.remove(update);
       lenis.destroy();
       lenisRef.current = null;
+      setLenis(null);
     };
   }, []);
 
@@ -80,23 +84,33 @@ export const Page = ({ blok }: PageProps) => {
       return;
     }
 
+    // Land back on the projects space with the project the user came from
+    // in focus (falls back to the space fully open).
     const row = document.querySelector(
       `[data-project-slug="${backTransition.slug}"]`
     );
-    const slide = row?.closest<HTMLElement>(".js-slide") ?? null;
-    if (!slide) {
+    const reveal = row?.closest<HTMLElement>(".js-projects-reveal") ?? null;
+    if (!reveal) {
       window.scrollTo(0, backTransition.scrollY);
       return;
     }
 
+    const stepY = projectScrollY(reveal, backTransition.slug);
+    if (stepY !== null) {
+      window.scrollTo(0, stepY);
+      return;
+    }
+
     let docTop = 0;
-    let el: HTMLElement | null = slide;
+    let el: HTMLElement | null = reveal;
     while (el) {
       docTop += el.offsetTop;
       el = el.offsetParent as HTMLElement | null;
     }
-    const stickyTop = parseFloat(slide.style.top) || 0;
-    window.scrollTo(0, Math.max(0, docTop - stickyTop));
+    window.scrollTo(
+      0,
+      Math.max(0, docTop + reveal.offsetHeight - window.innerHeight)
+    );
   }, [backTransition, loading]);
 
   useEffect(() => {

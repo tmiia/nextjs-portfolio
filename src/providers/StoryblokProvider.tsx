@@ -6,7 +6,7 @@ import { CursorImagesTrail } from "../components/CursorImagesTrail/CursorImagesT
 import ThemeProvider from "./ThemeProvider";
 import { HighlightedRichText } from "../components/HighlightedRichText/HighlightedRichText";
 import { RichText } from "../components/RichText/RichText";
-import { SlideFolder } from "../components/SlideFolder/SlideFolder";
+import { ProjectsReveal } from "../components/ProjectsReveal/ProjectsReveal";
 import { Footer } from "../components/Footer/Footer";
 import { StickySect } from "../components/StickySect/StickySect";
 import { CaseStudy } from "../components/CaseStudy/CaseStudy";
@@ -24,7 +24,7 @@ storyblokInit({
     stickySect: StickySect,
     richText: RichText,
     highlightedRichText: HighlightedRichText,
-    slideFolder: SlideFolder,
+    slideFolder: ProjectsReveal,
     footer: Footer,
     caseStudy: CaseStudy
   }
