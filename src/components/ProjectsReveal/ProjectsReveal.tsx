@@ -224,7 +224,9 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
             </span>
 
             <h2 className={styles.heading}>
-              <span className={styles.work}>(Work)</span>
+              <span className={styles.work}>
+                (<span className={styles.workInitial}>W</span>ork)
+              </span>
               <span className={styles.selected}>Selected /{count}.</span>
             </h2>
 
