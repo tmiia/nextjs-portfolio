@@ -10,6 +10,7 @@ import type { ProjectLinkType } from "../ProjectLink/ProjectLink";
 import { buildSrc, heroSource, MOBILE_MEDIA } from "../CaseStudy/ImageStack";
 import { useProjectTransition } from "@/providers/TransitionProvider";
 import { listProjects, type ProjectCategory } from "./projects";
+import { ProjectTitle } from "./ProjectTitle";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -29,6 +30,10 @@ const HOLD = 0.3; // last project stays before the page moves on
 const VH_PER_UNIT = 110;
 
 const pad = (n: number) => String(n).padStart(2, "0");
+
+/** Duration of one roll of the numbers, and of each step of a longer jump. */
+const DIGIT_MS = 900;
+const DIGIT_FAST_MS = 420;
 
 const linkInfo = (item: ProjectLinkType) => {
   const rawUrl = item.link?.url || item.link?.cached_url || "";
@@ -79,14 +84,46 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
   const projects = listProjects(blok.slides);
   const count = projects.length;
   const [active, setActive] = useState(0);
+  // Displayed number: it walks one step at a time towards the focused
+  // project, so a jump from 1 to 4 rolls through 2 and 3. Steps are quicker
+  // while several remain.
   const [number, setNumber] = useState<{
     current: number;
     prev: number | null;
-  }>({ current: 0, prev: null });
+    duration: number;
+  }>({ current: 0, prev: null, duration: DIGIT_MS });
+  const lastStepRef = useRef(0);
 
   useEffect(() => {
-    setNumber((n) =>
-      n.current === active ? n : { current: active, prev: n.current }
+    if (number.current === active) return;
+    const busyFor =
+      number.prev === null
+        ? 0
+        : Math.max(0, lastStepRef.current + number.duration - performance.now());
+    const id = window.setTimeout(() => {
+      setNumber((n) => {
+        if (n.current === active) return n;
+        const dir = active > n.current ? 1 : -1;
+        const remaining = Math.abs(active - n.current);
+        lastStepRef.current = performance.now();
+        return {
+          current: n.current + dir,
+          prev: n.current,
+          duration: remaining > 1 ? DIGIT_FAST_MS : DIGIT_MS,
+        };
+      });
+    }, busyFor);
+    return () => window.clearTimeout(id);
+  }, [active, number]);
+
+  // Category cross-fades between the previous and the focused project.
+  const [category, setCategory] = useState<{
+    current: number;
+    prev: number | null;
+  }>({ current: 0, prev: null });
+  useEffect(() => {
+    setCategory((c) =>
+      c.current === active ? c : { current: active, prev: c.current }
     );
   }, [active]);
 
@@ -237,7 +274,13 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
             {/* Follows the focused project. The window is fixed and sized
                 to the glyph; on each change the digits roll through it
                 (up when scrolling down, down when scrolling back). */}
-            <span className={styles.bigNumber} aria-hidden="true">
+            <span
+              className={styles.bigNumber}
+              aria-hidden="true"
+              style={
+                { "--digit-duration": `${number.duration}ms` } as React.CSSProperties
+              }
+            >
               {number.prev !== null && (
                 <span
                   className={`${styles.digit} ${styles.digitOut} ${
@@ -270,20 +313,78 @@ export const ProjectsReveal = ({ blok, isLoading }: ProjectsRevealProps) => {
             </h2>
 
             {current && currentLink && (
-              <div className={styles.info} key={active}>
-                <span className={styles.index}>[{pad(active + 1)}]</span>
-                <a
-                  href={currentLink.href || undefined}
-                  target={currentLink.isExternal ? "_blank" : undefined}
-                  rel={currentLink.isExternal ? "noreferrer" : undefined}
-                  className={styles.projectTitle}
-                  onClick={(e) => open(active, e)}
+              <div className={styles.info}>
+                {/* Only the digits roll; the brackets stay put. */}
+                <span
+                  className={styles.index}
+                  style={
+                    {
+                      "--digit-duration": `${number.duration}ms`,
+                    } as React.CSSProperties
+                  }
                 >
-                  {current.item.label}
-                </a>
-                {current.category && (
-                  <span className={styles.category}>{current.category}</span>
-                )}
+                  [
+                  <span className={styles.indexWindow}>
+                    <span className={styles.indexSizer} aria-hidden="true">
+                      {pad(number.current + 1)}
+                    </span>
+                    {number.prev !== null && (
+                      <span
+                        className={`${styles.indexDigit} ${styles.digitOut} ${
+                          number.current < number.prev ? styles.reverse : ""
+                        }`}
+                        key={`iout-${number.prev}-${number.current}`}
+                        aria-hidden="true"
+                      >
+                        {pad(number.prev + 1)}
+                      </span>
+                    )}
+                    <span
+                      className={`${styles.indexDigit} ${
+                        number.prev !== null ? styles.digitIn : ""
+                      } ${
+                        number.prev !== null && number.current < number.prev
+                          ? styles.reverse
+                          : ""
+                      }`}
+                      key={`iin-${number.current}`}
+                    >
+                      {pad(number.current + 1)}
+                    </span>
+                  </span>
+                  ]
+                </span>
+
+                <ProjectTitle
+                  key={`title-${active}`}
+                  label={current.item.label}
+                  href={currentLink.href || undefined}
+                  external={currentLink.isExternal}
+                  onClick={(e) => open(active, e)}
+                />
+
+                <span className={styles.categoryWrap}>
+                  {category.prev !== null &&
+                    projects[category.prev]?.category && (
+                      <span
+                        className={`${styles.category} ${styles.categoryOut}`}
+                        key={`cout-${category.prev}-${category.current}`}
+                        aria-hidden="true"
+                      >
+                        {projects[category.prev].category}
+                      </span>
+                    )}
+                  {current.category && (
+                    <span
+                      className={`${styles.category} ${
+                        category.prev !== null ? styles.categoryIn : ""
+                      }`}
+                      key={`cin-${active}`}
+                    >
+                      {current.category}
+                    </span>
+                  )}
+                </span>
               </div>
             )}
 

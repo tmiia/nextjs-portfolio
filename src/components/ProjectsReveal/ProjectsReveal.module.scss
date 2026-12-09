@@ -128,7 +128,6 @@ $window-h: 0.8em;
 .brand {
   position: absolute;
   left: calc(var(--page-padding) + 0.5rem);
-  animation: infoIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 
   @media screen and (min-width: 780px) {
     left: 4.2vw;
@@ -191,6 +190,7 @@ $window-h: 0.8em;
 }
 
 .brand {
+  animation: infoIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
   bottom: calc(var(--page-padding) + 1rem);
   font-size: 1.1rem;
   font-weight: 300;
@@ -207,7 +207,7 @@ $window-h: 0.8em;
 $digit-ease: cubic-bezier(0.65, 0, 0.35, 1);
 
 .digitIn {
-  animation: digitInUp 0.9s $digit-ease both;
+  animation: digitInUp var(--digit-duration, 0.9s) $digit-ease both;
 
   &.reverse {
     animation-name: digitInDown;
@@ -215,7 +215,7 @@ $digit-ease: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 .digitOut {
-  animation: digitOutUp 0.9s $digit-ease both;
+  animation: digitOutUp var(--digit-duration, 0.9s) $digit-ease both;
 
   &.reverse {
     animation-name: digitOutDown;
@@ -336,4 +336,90 @@ $ease: cubic-bezier(0.65, 0, 0.35, 1);
   .itemActive & img {
     opacity: 1;
   }
+}
+
+// Index digits: same roll as the big number, in a one-line window.
+.indexWindow {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  line-height: 1;
+}
+
+.indexSizer {
+  visibility: hidden;
+}
+
+.indexDigit {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+
+  // The keyframes move by the big number's window height (0.8em); the
+  // index window is one full line, so scale the travel up.
+  &.digitIn,
+  &.digitOut {
+    animation-name: indexInUp;
+  }
+  &.digitOut {
+    animation-name: indexOutUp;
+  }
+  &.digitIn.reverse {
+    animation-name: indexInDown;
+  }
+  &.digitOut.reverse {
+    animation-name: indexOutDown;
+  }
+}
+
+@keyframes indexInUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes indexOutUp {
+  from { transform: translateY(0); }
+  to { transform: translateY(-100%); }
+}
+@keyframes indexInDown {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(0); }
+}
+@keyframes indexOutDown {
+  from { transform: translateY(0); }
+  to { transform: translateY(100%); }
+}
+
+// Masks wrapped around each line of the project title.
+.titleMask {
+  display: block;
+  overflow: hidden;
+}
+
+// Category cross-fade.
+.categoryWrap {
+  position: relative;
+  display: block;
+}
+
+.categoryIn {
+  animation: categoryIn 0.5s ease 0.15s both;
+}
+
+.categoryOut {
+  position: absolute;
+  top: 0;
+  left: 0;
+  animation: categoryOut 0.35s ease both;
+}
+
+@keyframes categoryIn {
+  from { opacity: 0; }
+  to { opacity: 0.8; }
+}
+
+@keyframes categoryOut {
+  from { opacity: 0.8; }
+  to { opacity: 0; }
 }
